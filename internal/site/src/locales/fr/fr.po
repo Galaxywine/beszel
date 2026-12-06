@@ -1541,6 +1541,10 @@ msgstr "Gérer les préférences d'affichage et de notification."
 msgid "Manual setup instructions"
 msgstr "Guide pour une installation manuelle"
 
+#: src/components/systems-table/systems-table.tsx
+msgid "Map"
+msgstr ""
+
 #. Chart select field. Please try to keep this short.
 #: src/components/routes/system/chart-card.tsx
 msgid "Max 1 min"
@@ -2353,7 +2357,6 @@ msgstr "Envoyé"
 msgid "Serial Number"
 msgstr "Numéro de série"
 
-#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 #: src/components/world-map/world-map-card.tsx
 #: src/components/world-map/world-map-card.tsx

@@ -46,7 +46,6 @@ import {
 import { DataTablePagination, usePagination } from "@/components/ui/data-table-pagination"
 import { Input } from "@/components/ui/input"
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SystemStatus } from "@/lib/enums"
 import { queueUserSettings } from "@/lib/api"
 import {
@@ -249,7 +248,7 @@ export default function SystemsTable() {
 						</CardDescription>
 					</div>
 
-					<div className="flex gap-2 ms-auto w-full md:w-96">
+					<div className="flex gap-2 ms-auto w-full md:w-[27rem]">
 						<div className="relative flex-1">
 							<Input
 								placeholder={t`Filter...`}
@@ -270,22 +269,17 @@ export default function SystemsTable() {
 								</Button>
 							)}
 						</div>
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant={mapOpen ? "secondary" : "outline"}
-									size="icon"
-									aria-label={t`Server Map`}
-									aria-pressed={mapOpen}
-									onClick={toggleMapOpen}
-									className={cn("shrink-0 transition-colors", mapOpen && "border border-border")}
-								>
-									<GlobeIcon className={cn("size-4", mapOpen ? "opacity-100" : "opacity-75")} />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent>{t`Server Map`}</TooltipContent>
-						</Tooltip>
+						<Button
+							type="button"
+							variant={mapOpen ? "secondary" : "outline"}
+							aria-label={t`Server Map`}
+							aria-pressed={mapOpen}
+							onClick={toggleMapOpen}
+							className={cn("shrink-0 gap-1.5 px-3 transition-colors", mapOpen && "border border-border")}
+						>
+							<GlobeIcon className={cn("size-4", mapOpen ? "text-green-500" : "opacity-75")} />
+							<span>{t`Map`}</span>
+						</Button>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button aria-label={t`View`} variant="outline" size="icon">

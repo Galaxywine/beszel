@@ -1541,6 +1541,10 @@ msgstr "表示と通知の設定を管理します。"
 msgid "Manual setup instructions"
 msgstr "手動セットアップの手順"
 
+#: src/components/systems-table/systems-table.tsx
+msgid "Map"
+msgstr ""
+
 #. Chart select field. Please try to keep this short.
 #: src/components/routes/system/chart-card.tsx
 msgid "Max 1 min"
@@ -2353,7 +2357,6 @@ msgstr "送信"
 msgid "Serial Number"
 msgstr "シリアル番号"
 
-#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 #: src/components/world-map/world-map-card.tsx
 #: src/components/world-map/world-map-card.tsx

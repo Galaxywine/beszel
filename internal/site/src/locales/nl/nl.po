@@ -1541,6 +1541,10 @@ msgstr "Weergave- en notificatievoorkeuren beheren."
 msgid "Manual setup instructions"
 msgstr "Handmatige installatie-instructies"
 
+#: src/components/systems-table/systems-table.tsx
+msgid "Map"
+msgstr ""
+
 #. Chart select field. Please try to keep this short.
 #: src/components/routes/system/chart-card.tsx
 msgid "Max 1 min"
@@ -2353,7 +2357,6 @@ msgstr "Verzonden"
 msgid "Serial Number"
 msgstr "Serienummer"
 
-#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 #: src/components/world-map/world-map-card.tsx
 #: src/components/world-map/world-map-card.tsx
