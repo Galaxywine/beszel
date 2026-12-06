@@ -69,6 +69,25 @@ function clamp(val: number, min: number, max: number) {
 	return Math.min(max, Math.max(min, val))
 }
 
+/** Exact 2D point-in-triangle test (works for both obtuse and acute triangles) */
+function pointInTriangle(
+	px: number,
+	py: number,
+	ax: number,
+	ay: number,
+	bx: number,
+	by: number,
+	cx: number,
+	cy: number
+) {
+	const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by)
+	const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy)
+	const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay)
+	const hasNeg = d1 < 0 || d2 < 0 || d3 < 0
+	const hasPos = d1 > 0 || d2 > 0 || d3 > 0
+	return !(hasNeg && hasPos)
+}
+
 const BaseMap = memo(function BaseMap() {
 	return (
 		<div
@@ -90,13 +109,15 @@ export default function DottedWorldMap() {
 	const { unitNet } = useStore($userSettings, { keys: ["unitNet"] })
 
 	const viewportRef = useRef<HTMLDivElement>(null)
+	const popoverRef = useRef<HTMLDivElement>(null)
+	const closeTimerRef = useRef<number | null>(null)
 	const [viewportSize, setViewportSize] = useState({ width: W, height: H })
 	const [zoom, setZoom] = useState(1)
 	/** Pan offset in normalized viewport fractions, clamped to [1 - zoom, 0] */
 	const [pan, setPan] = useState({ x: 0, y: 0 })
 	const [dragging, setDragging] = useState(false)
 	const [hoveredKey, setHoveredKey] = useState<string | null>(null)
-	const [selectedKey, setSelectedKey] = useState<string | null>(null)
+	const [pinnedKey, setPinnedKey] = useState<string | null>(null)
 
 	// Keep refs in sync for native wheel/drag handlers
 	const viewRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } })
@@ -111,6 +132,13 @@ export default function DottedWorldMap() {
 		startPanY: number
 		moved: boolean
 	}>({ active: false, pointerId: -1, startX: 0, startY: 0, startPanX: 0, startPanY: 0, moved: false })
+
+	const cancelCloseTimer = useCallback(() => {
+		if (closeTimerRef.current !== null) {
+			window.clearTimeout(closeTimerRef.current)
+			closeTimerRef.current = null
+		}
+	}, [])
 
 	// Track viewport box dimensions so overlay positions match SVG xMidYMid meet letterbox math exactly
 	useEffect(() => {
@@ -210,27 +238,101 @@ export default function DottedWorldMap() {
 		})
 	}, [pinned, zoom])
 
-	const hoveredCluster = useMemo(
-		() => (hoveredKey && hoveredKey !== selectedKey ? clusters.find((c) => c.key === hoveredKey) ?? null : null),
-		[clusters, hoveredKey, selectedKey]
-	)
-	const selectedCluster = useMemo(
-		() => (selectedKey ? clusters.find((c) => c.key === selectedKey) ?? null : null),
-		[clusters, selectedKey]
+	const activeKey = pinnedKey ?? hoveredKey
+	const activeCluster = useMemo(
+		() => (activeKey ? clusters.find((c) => c.key === activeKey) ?? null : null),
+		[clusters, activeKey]
 	)
 
-	const applyZoom = useCallback((nextZoomRaw: number, focusX = 0.5, focusY = 0.5) => {
-		const { zoom: curZoom, pan: curPan } = viewRef.current
-		const nextZoom = clamp(nextZoomRaw, MIN_ZOOM, MAX_ZOOM)
-		if (Math.abs(nextZoom - curZoom) < 0.001) return
-		const mapU = (focusX - curPan.x) / curZoom
-		const mapV = (focusY - curPan.y) / curZoom
-		const nextPanX = clamp(focusX - mapU * nextZoom, 1 - nextZoom, 0)
-		const nextPanY = clamp(focusY - mapV * nextZoom, 1 - nextZoom, 0)
-		setZoom(nextZoom)
-		setPan({ x: nextPanX, y: nextPanY })
-		setSelectedKey(null)
-	}, [])
+	const toScreenPct = useCallback(
+		(c: Cluster) => {
+			const { u, v } = mapPointToViewportFrac(c.x, c.y)
+			return {
+				left: (u * zoom + pan.x) * 100,
+				top: (v * zoom + pan.y) * 100,
+			}
+		},
+		[mapPointToViewportFrac, zoom, pan]
+	)
+
+	// Safe Triangle (safePolygon) hover bridge:
+	// Keeps the floating interactive card open while moving from the dot vertex
+	// into the obtuse triangle leading to both sides/corners of the card or inside the card itself.
+	useEffect(() => {
+		if (!hoveredKey || pinnedKey || !activeCluster || dragging) {
+			cancelCloseTimer()
+			return
+		}
+		const onMouseMove = (e: MouseEvent) => {
+			const vp = viewportRef.current
+			const pop = popoverRef.current
+			if (!vp || !pop) return
+
+			const vpRect = vp.getBoundingClientRect()
+			const popRect = pop.getBoundingClientRect()
+			const { left, top } = toScreenPct(activeCluster)
+			const dotX = vpRect.left + (left / 100) * vpRect.width
+			const dotY = vpRect.top + (top / 100) * vpRect.height
+			const placeBelow = top < 38
+
+			const mx = e.clientX
+			const my = e.clientY
+
+			// 1. Inside the floating card (with forgiving 6px edge padding)
+			const inCard =
+				mx >= popRect.left - 6 && mx <= popRect.right + 6 && my >= popRect.top - 6 && my <= popRect.bottom + 6
+
+			// 2. Near the hovered marker dot itself
+			const inDot = Math.hypot(mx - dotX, my - dotY) <= 18
+
+			// 3. Inside the obtuse safe triangle connecting the marker vertex to the two nearest corners of the card
+			const inSafeTriangle = placeBelow
+				? pointInTriangle(mx, my, dotX, dotY - 10, popRect.left - 10, popRect.top + 2, popRect.right + 10, popRect.top + 2)
+				: pointInTriangle(
+						mx,
+						my,
+						dotX,
+						dotY + 10,
+						popRect.left - 10,
+						popRect.bottom - 2,
+						popRect.right + 10,
+						popRect.bottom - 2
+					)
+
+			if (inCard || inDot || inSafeTriangle) {
+				cancelCloseTimer()
+			} else if (closeTimerRef.current === null) {
+				closeTimerRef.current = window.setTimeout(() => {
+					closeTimerRef.current = null
+					setHoveredKey(null)
+				}, 110)
+			}
+		}
+
+		window.addEventListener("mousemove", onMouseMove, { passive: true })
+		return () => {
+			window.removeEventListener("mousemove", onMouseMove)
+			cancelCloseTimer()
+		}
+	}, [hoveredKey, pinnedKey, activeCluster, dragging, toScreenPct, cancelCloseTimer])
+
+	const applyZoom = useCallback(
+		(nextZoomRaw: number, focusX = 0.5, focusY = 0.5) => {
+			const { zoom: curZoom, pan: curPan } = viewRef.current
+			const nextZoom = clamp(nextZoomRaw, MIN_ZOOM, MAX_ZOOM)
+			if (Math.abs(nextZoom - curZoom) < 0.001) return
+			const mapU = (focusX - curPan.x) / curZoom
+			const mapV = (focusY - curPan.y) / curZoom
+			const nextPanX = clamp(focusX - mapU * nextZoom, 1 - nextZoom, 0)
+			const nextPanY = clamp(focusY - mapV * nextZoom, 1 - nextZoom, 0)
+			setZoom(nextZoom)
+			setPan({ x: nextPanX, y: nextPanY })
+			setPinnedKey(null)
+			setHoveredKey(null)
+			cancelCloseTimer()
+		},
+		[cancelCloseTimer]
+	)
 
 	const zoomToMapPoint = useCallback(
 		(mapX: number, mapY: number, targetZoom: number) => {
@@ -241,17 +343,20 @@ export default function DottedWorldMap() {
 				x: clamp(0.5 - u * nextZoom, 1 - nextZoom, 0),
 				y: clamp(0.5 - v * nextZoom, 1 - nextZoom, 0),
 			})
-			setSelectedKey(null)
+			setPinnedKey(null)
 			setHoveredKey(null)
+			cancelCloseTimer()
 		},
-		[mapPointToViewportFrac]
+		[mapPointToViewportFrac, cancelCloseTimer]
 	)
 
 	const resetView = useCallback(() => {
 		setZoom(1)
 		setPan({ x: 0, y: 0 })
-		setSelectedKey(null)
-	}, [])
+		setPinnedKey(null)
+		setHoveredKey(null)
+		cancelCloseTimer()
+	}, [cancelCloseTimer])
 
 	// Strictly lock page scroll whenever the cursor is inside the map viewport
 	useEffect(() => {
@@ -271,15 +376,19 @@ export default function DottedWorldMap() {
 		return () => el.removeEventListener("wheel", onWheel)
 	}, [applyZoom])
 
-	// Close selected popover on Escape
+	// Close pinned/hovered popover on Escape
 	useEffect(() => {
-		if (!selectedKey) return
+		if (!activeKey) return
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setSelectedKey(null)
+			if (e.key === "Escape") {
+				setPinnedKey(null)
+				setHoveredKey(null)
+				cancelCloseTimer()
+			}
 		}
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
-	}, [selectedKey])
+	}, [activeKey, cancelCloseTimer])
 
 	const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
 		if ((e.target as HTMLElement).closest("[data-map-control]")) return
@@ -315,8 +424,9 @@ export default function DottedWorldMap() {
 		if (!d.moved) {
 			d.moved = true
 			setDragging(true)
-			setSelectedKey(null)
+			setPinnedKey(null)
 			setHoveredKey(null)
+			cancelCloseTimer()
 			try {
 				viewportRef.current.setPointerCapture(d.pointerId)
 			} catch {}
@@ -342,7 +452,11 @@ export default function DottedWorldMap() {
 
 	const onBackgroundClick = () => {
 		if (dragRef.current.moved) return
-		if (selectedKey) setSelectedKey(null)
+		if (pinnedKey || hoveredKey) {
+			setPinnedKey(null)
+			setHoveredKey(null)
+			cancelCloseTimer()
+		}
 	}
 
 	const onClusterClick = (e: React.MouseEvent, c: Cluster) => {
@@ -352,28 +466,26 @@ export default function DottedWorldMap() {
 			navigate(getPagePath($router, "system", { id: c.items[0].system.id }))
 			return
 		}
-		setSelectedKey((prev) => (prev === c.key ? null : c.key))
-		setHoveredKey(null)
+		setPinnedKey((prev) => (prev === c.key ? null : c.key))
+		setHoveredKey(c.key)
+		cancelCloseTimer()
 	}
 
 	// Keep markers crisp and well-proportioned as zoom increases
 	const markerScale = 1 / Math.pow(zoom, 0.72)
 
-	const toScreenPct = (c: Cluster) => {
-		const { u, v } = mapPointToViewportFrac(c.x, c.y)
-		return {
-			left: (u * zoom + pan.x) * 100,
-			top: (v * zoom + pan.y) * 100,
-		}
-	}
-
-	const renderSystemRow = (item: PinnedSystem, clickable: boolean) => {
+	const renderSystemRow = (item: PinnedSystem) => {
 		const s = item.system
 		const cc = item.loc.country.toLowerCase()
 		const up = s.status === SystemStatus.Up
 		const net = up && s.info.bb !== undefined ? formatBytes(s.info.bb, true, unitNet, false) : null
-		const content = (
-			<>
+		return (
+			<button
+				key={s.id}
+				type="button"
+				onClick={() => navigate(getPagePath($router, "system", { id: s.id }))}
+				className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors cursor-pointer"
+			>
 				<div className="min-w-0 flex-1 grid gap-0.5 text-start">
 					<div className="flex items-center gap-1.5 font-medium text-sm leading-tight">
 						{cc && <span className={`fi fi-${cc} shrink-0`} />}
@@ -390,29 +502,12 @@ export default function DottedWorldMap() {
 						</div>
 					)}
 				</div>
-				{clickable && <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />}
-			</>
-		)
-		if (clickable) {
-			return (
-				<button
-					key={s.id}
-					type="button"
-					onClick={() => navigate(getPagePath($router, "system", { id: s.id }))}
-					className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors cursor-pointer"
-				>
-					{content}
-				</button>
-			)
-		}
-		return (
-			<div key={s.id} className="flex items-center gap-2">
-				{content}
-			</div>
+				<ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+			</button>
 		)
 	}
 
-	const renderOverlay = (c: Cluster, interactive: boolean) => {
+	const renderOverlay = (c: Cluster) => {
 		const { left, top } = toScreenPct(c)
 		if (left < -2 || left > 102 || top < -2 || top > 102) return null
 		const clampedLeft = clamp(left, 3, 97)
@@ -420,59 +515,54 @@ export default function DottedWorldMap() {
 		const style: React.CSSProperties = placeBelow
 			? { left: `${clampedLeft}%`, top: `${top}%` }
 			: { left: `${clampedLeft}%`, bottom: `${100 - top}%` }
+		const isMulti = c.items.length > 1
 
 		return (
 			<div
+				ref={popoverRef}
 				data-map-control
 				style={style}
+				onMouseEnter={cancelCloseTimer}
 				onClick={(e) => e.stopPropagation()}
 				className={cn(
-					"absolute z-30 w-max max-w-80 rounded-md border bg-popover text-popover-foreground shadow-md overscroll-contain",
+					"absolute z-30 w-max max-w-80 rounded-md border bg-popover text-popover-foreground shadow-md overscroll-contain p-1.5 pointer-events-auto",
 					overlayAlignment(clampedLeft),
-					placeBelow ? "mt-3" : "mb-3",
-					interactive ? "p-1.5 pointer-events-auto" : "px-3 py-2 pointer-events-none"
+					placeBelow ? "mt-3" : "mb-3"
 				)}
 			>
-				{interactive ? (
-					<div>
-						<div className="flex items-center justify-between gap-2 px-2 pb-1 mb-1 border-b text-xs text-muted-foreground">
-							<span>{t`${c.items.length} systems`}</span>
-							<div className="flex items-center gap-1">
-								{c.hasMultipleLocations && zoom < MAX_ZOOM && (
-									<button
-										type="button"
-										onClick={() => zoomToMapPoint(c.x, c.y, Math.min(MAX_ZOOM, Math.max(zoom * 2, 3)))}
-										className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
-									>
-										<ZoomInIcon className="size-3" />
-										{t`Zoom in`}
-									</button>
-								)}
+				{isMulti && (
+					<div className="flex items-center justify-between gap-2 px-2 pb-1 mb-1 border-b text-xs text-muted-foreground">
+						<span>{t`${c.items.length} systems`}</span>
+						<div className="flex items-center gap-1">
+							{c.hasMultipleLocations && zoom < MAX_ZOOM && (
+								<button
+									type="button"
+									onClick={() => zoomToMapPoint(c.x, c.y, Math.min(MAX_ZOOM, Math.max(zoom * 2, 3)))}
+									className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+								>
+									<ZoomInIcon className="size-3" />
+									{t`Zoom in`}
+								</button>
+							)}
+							{pinnedKey === c.key && (
 								<button
 									type="button"
 									aria-label={t`Close`}
-									onClick={() => setSelectedKey(null)}
+									onClick={() => {
+										setPinnedKey(null)
+										setHoveredKey(null)
+									}}
 									className="rounded p-0.5 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
 								>
 									<XIcon className="size-3.5" />
 								</button>
-							</div>
+							)}
 						</div>
-						<div className="grid gap-0.5 max-h-56 overflow-y-auto overscroll-contain">
-							{c.items.map((item) => renderSystemRow(item, true))}
-						</div>
-					</div>
-				) : (
-					<div className="grid gap-1.5">
-						{c.items.slice(0, 5).map((item) => renderSystemRow(item, false))}
-						{c.items.length > 5 && (
-							<div className="text-xs text-muted-foreground">+{c.items.length - 5} ...</div>
-						)}
-						{c.items.length > 1 && (
-							<div className="text-[11px] text-muted-foreground/80 border-t pt-1">{t`Click to select`}</div>
-						)}
 					</div>
 				)}
+				<div className="grid gap-0.5 max-h-56 overflow-y-auto overscroll-contain">
+					{c.items.map((item) => renderSystemRow(item))}
+				</div>
 			</div>
 		)
 	}
@@ -503,7 +593,7 @@ export default function DottedWorldMap() {
 						<BaseMap />
 						<svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 w-full h-full">
 							{clusters.map((c) => {
-								const isSelected = c.key === selectedKey
+								const isActive = c.key === activeKey
 								const dotR = (c.items.length > 1 ? 0.72 : 0.6) * markerScale
 								const pulseR = (c.items.length > 1 ? 0.85 : 0.7) * markerScale
 								const hitR = 2.0 * markerScale
@@ -512,13 +602,15 @@ export default function DottedWorldMap() {
 										key={c.key}
 										className="cursor-pointer"
 										onMouseEnter={() => {
-											if (!dragging) setHoveredKey(c.key)
+											if (!dragging && !pinnedKey) {
+												cancelCloseTimer()
+												setHoveredKey(c.key)
+											}
 										}}
-										onMouseLeave={() => setHoveredKey((prev) => (prev === c.key ? null : prev))}
 										onClick={(e) => onClusterClick(e, c)}
 									>
 										{c.hasUp && <circle className="map-pulse" cx={c.x} cy={c.y} r={pulseR} fill={c.color} />}
-										{isSelected && (
+										{isActive && (
 											<circle
 												cx={c.x}
 												cy={c.y}
@@ -600,9 +692,8 @@ export default function DottedWorldMap() {
 					</div>
 				</div>
 
-				{/* Hover preview & clickable popover rendered outside overflow-hidden so they never clip */}
-				{hoveredCluster && !dragging && renderOverlay(hoveredCluster, false)}
-				{selectedCluster && renderOverlay(selectedCluster, true)}
+				{/* Interactive hover/click popover rendered outside overflow-hidden so it never clips */}
+				{activeCluster && !dragging && renderOverlay(activeCluster)}
 			</div>
 
 			{unlocated > 0 && (
