@@ -73,7 +73,7 @@ const BaseMap = memo(function BaseMap() {
 	return (
 		<div
 			dangerouslySetInnerHTML={{ __html: baseSvg }}
-			className="pointer-events-none [&>svg]:w-full [&>svg]:h-auto [&>svg]:block"
+			className="pointer-events-none w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
 		/>
 	)
 })
@@ -90,6 +90,7 @@ export default function DottedWorldMap() {
 	const { unitNet } = useStore($userSettings, { keys: ["unitNet"] })
 
 	const viewportRef = useRef<HTMLDivElement>(null)
+	const [viewportSize, setViewportSize] = useState({ width: W, height: H })
 	const [zoom, setZoom] = useState(1)
 	/** Pan offset in normalized viewport fractions, clamped to [1 - zoom, 0] */
 	const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -110,6 +111,41 @@ export default function DottedWorldMap() {
 		startPanY: number
 		moved: boolean
 	}>({ active: false, pointerId: -1, startX: 0, startY: 0, startPanX: 0, startPanY: 0, moved: false })
+
+	// Track viewport box dimensions so overlay positions match SVG xMidYMid meet letterbox math exactly
+	useEffect(() => {
+		const el = viewportRef.current
+		if (!el) return
+		const update = () => {
+			const rect = el.getBoundingClientRect()
+			if (rect.width > 0 && rect.height > 0) {
+				setViewportSize((prev) =>
+					Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5
+						? prev
+						: { width: rect.width, height: rect.height }
+				)
+			}
+		}
+		update()
+		const ro = new ResizeObserver(update)
+		ro.observe(el)
+		return () => ro.disconnect()
+	}, [])
+
+	// Convert SVG viewBox coordinates (0..W, 0..H) to normalized viewport fractions (0..1, 0..1)
+	const mapPointToViewportFrac = useCallback(
+		(mapX: number, mapY: number) => {
+			const { width: vw, height: vh } = viewportSize
+			const scale0 = Math.min(vw / W, vh / H)
+			const padX = (vw - W * scale0) / 2
+			const padY = (vh - H * scale0) / 2
+			return {
+				u: (padX + mapX * scale0) / vw,
+				v: (padY + mapY * scale0) / vh,
+			}
+		},
+		[viewportSize]
+	)
 
 	const { pinned, unlocated } = useMemo(() => {
 		const pinned: PinnedSystem[] = []
@@ -196,18 +232,20 @@ export default function DottedWorldMap() {
 		setSelectedKey(null)
 	}, [])
 
-	const zoomToMapPoint = useCallback((mapX: number, mapY: number, targetZoom: number) => {
-		const nextZoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM)
-		const u = mapX / W
-		const v = mapY / H
-		setZoom(nextZoom)
-		setPan({
-			x: clamp(0.5 - u * nextZoom, 1 - nextZoom, 0),
-			y: clamp(0.5 - v * nextZoom, 1 - nextZoom, 0),
-		})
-		setSelectedKey(null)
-		setHoveredKey(null)
-	}, [])
+	const zoomToMapPoint = useCallback(
+		(mapX: number, mapY: number, targetZoom: number) => {
+			const nextZoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM)
+			const { u, v } = mapPointToViewportFrac(mapX, mapY)
+			setZoom(nextZoom)
+			setPan({
+				x: clamp(0.5 - u * nextZoom, 1 - nextZoom, 0),
+				y: clamp(0.5 - v * nextZoom, 1 - nextZoom, 0),
+			})
+			setSelectedKey(null)
+			setHoveredKey(null)
+		},
+		[mapPointToViewportFrac]
+	)
 
 	const resetView = useCallback(() => {
 		setZoom(1)
@@ -215,15 +253,14 @@ export default function DottedWorldMap() {
 		setSelectedKey(null)
 	}, [])
 
-	// Native non-passive wheel listener so zooming works smoothly without hijacking page scroll when at 1x
+	// Strictly lock page scroll whenever the cursor is inside the map viewport
 	useEffect(() => {
 		const el = viewportRef.current
 		if (!el) return
 		const onWheel = (e: WheelEvent) => {
-			const { zoom: curZoom } = viewRef.current
-			// Let the page scroll normally when already zoomed all the way out and scrolling down
-			if (curZoom <= MIN_ZOOM && e.deltaY > 0) return
 			e.preventDefault()
+			e.stopPropagation()
+			const { zoom: curZoom } = viewRef.current
 			const rect = el.getBoundingClientRect()
 			const fx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
 			const fy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
@@ -243,6 +280,16 @@ export default function DottedWorldMap() {
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
 	}, [selectedKey])
+
+	const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+		if ((e.target as HTMLElement).closest("[data-map-control]")) return
+		const el = viewportRef.current
+		if (!el) return
+		const rect = el.getBoundingClientRect()
+		const fx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+		const fy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
+		applyZoom(viewRef.current.zoom * 1.8, fx, fy)
+	}
 
 	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
 		if (e.button !== 0) return
@@ -312,10 +359,13 @@ export default function DottedWorldMap() {
 	// Keep markers crisp and well-proportioned as zoom increases
 	const markerScale = 1 / Math.pow(zoom, 0.72)
 
-	const toScreenPct = (c: Cluster) => ({
-		left: ((c.x / W) * zoom + pan.x) * 100,
-		top: ((c.y / H) * zoom + pan.y) * 100,
-	})
+	const toScreenPct = (c: Cluster) => {
+		const { u, v } = mapPointToViewportFrac(c.x, c.y)
+		return {
+			left: (u * zoom + pan.x) * 100,
+			top: (v * zoom + pan.y) * 100,
+		}
+	}
 
 	const renderSystemRow = (item: PinnedSystem, clickable: boolean) => {
 		const s = item.system
@@ -366,7 +416,7 @@ export default function DottedWorldMap() {
 		const { left, top } = toScreenPct(c)
 		if (left < -2 || left > 102 || top < -2 || top > 102) return null
 		const clampedLeft = clamp(left, 3, 97)
-		const placeBelow = top < 34
+		const placeBelow = top < 38
 		const style: React.CSSProperties = placeBelow
 			? { left: `${clampedLeft}%`, top: `${top}%` }
 			: { left: `${clampedLeft}%`, bottom: `${100 - top}%` }
@@ -377,7 +427,7 @@ export default function DottedWorldMap() {
 				style={style}
 				onClick={(e) => e.stopPropagation()}
 				className={cn(
-					"absolute z-30 w-max max-w-80 rounded-md border bg-popover text-popover-foreground shadow-md",
+					"absolute z-30 w-max max-w-80 rounded-md border bg-popover text-popover-foreground shadow-md overscroll-contain",
 					overlayAlignment(clampedLeft),
 					placeBelow ? "mt-3" : "mb-3",
 					interactive ? "p-1.5 pointer-events-auto" : "px-3 py-2 pointer-events-none"
@@ -408,7 +458,7 @@ export default function DottedWorldMap() {
 								</button>
 							</div>
 						</div>
-						<div className="grid gap-0.5 max-h-56 overflow-y-auto">
+						<div className="grid gap-0.5 max-h-56 overflow-y-auto overscroll-contain">
 							{c.items.map((item) => renderSystemRow(item, true))}
 						</div>
 					</div>
@@ -433,18 +483,19 @@ export default function DottedWorldMap() {
 				<div
 					ref={viewportRef}
 					onClick={onBackgroundClick}
+					onDoubleClick={onDoubleClick}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
 					onPointerUp={onPointerUpOrCancel}
 					onPointerCancel={onPointerUpOrCancel}
 					className={cn(
-						"relative w-full overflow-hidden rounded-sm select-none touch-none text-muted-foreground/30",
+						"relative w-full aspect-[139/70] max-h-[min(42vh,440px)] min-h-[200px] overflow-hidden rounded-sm select-none touch-none overscroll-contain text-muted-foreground/30",
 						zoom > MIN_ZOOM && (dragging ? "cursor-grabbing" : "cursor-grab")
 					)}
 				>
 					<div
 						className={cn(
-							"relative w-full origin-top-left",
+							"relative w-full h-full origin-top-left",
 							!dragging && "transition-transform duration-150 ease-out"
 						)}
 						style={{ transform: `translate(${pan.x * 100}%, ${pan.y * 100}%) scale(${zoom})` }}
