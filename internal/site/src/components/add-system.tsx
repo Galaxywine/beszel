@@ -13,6 +13,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { EMPTY_LOCATION, LocationPicker, type LocationValue } from "@/components/world-map/location-picker"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { isReadOnlyUser, pb } from "@/lib/api"
@@ -71,6 +72,16 @@ export const SystemDialog = ({ setOpen, system }: { setOpen: (open: boolean) => 
 	const isUnixSocket = hostValue.startsWith("/")
 	const [tab, setTab] = useBrowserStorage("as-tab", "docker")
 	const [token, setToken] = useState(system?.token ?? "")
+	const [location, setLocation] = useState<LocationValue>(() =>
+		system
+			? {
+					loc_country: system.loc_country ?? "",
+					loc_city: system.loc_city ?? "",
+					loc_lat: system.loc_lat ?? 0,
+					loc_lon: system.loc_lon ?? 0,
+				}
+			: EMPTY_LOCATION
+	)
 
 	useEffect(() => {
 		;(async () => {
@@ -95,6 +106,10 @@ export const SystemDialog = ({ setOpen, system }: { setOpen: (open: boolean) => 
 		e.preventDefault()
 		const formData = new FormData(e.target as HTMLFormElement)
 		const data = Object.fromEntries(formData) as Record<string, any>
+		data.loc_country = location.loc_country
+		data.loc_city = location.loc_city
+		data.loc_lat = location.loc_lat
+		data.loc_lon = location.loc_lon
 		try {
 			setOpen(false)
 			if (system) {
@@ -215,6 +230,24 @@ export const SystemDialog = ({ setOpen, system }: { setOpen: (open: boolean) => 
 							defaultValue={system?.port || "45876"}
 							required={!isUnixSocket}
 							className={cn(isUnixSocket && "hidden")}
+						/>
+						<Label htmlFor="loc" className="xs:text-end self-start pt-2.5">
+							<Trans>Location</Trans>
+						</Label>
+						<LocationPicker
+							id="loc"
+							value={location}
+							onChange={setLocation}
+							autoGeo={
+								system
+									? {
+											country: system.geo_country,
+											city: system.geo_city,
+											lat: system.geo_lat,
+											lon: system.geo_lon,
+										}
+									: undefined
+							}
 						/>
 						<Label htmlFor="pkey" className="xs:text-end whitespace-pre">
 							<Trans comment="Use 'Key' if your language requires many more characters">Public Key</Trans>

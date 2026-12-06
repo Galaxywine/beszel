@@ -133,6 +133,10 @@ func (acr *agentConnectRequest) verifyWsConn(conn *gws.Conn, fpRecords []ws.Fing
 		return err
 	}
 
+	if acr.hub.geo != nil {
+		go acr.hub.geo.UpdateFromIP(fpRecord.SystemId, getRealIP(acr.req))
+	}
+
 	return acr.hub.sm.AddWebSocketSystem(fpRecord.SystemId, acr.agentSemVer, wsConn)
 }
 

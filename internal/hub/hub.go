@@ -15,6 +15,7 @@ import (
 	"github.com/henrygd/beszel/internal/alerts"
 	"github.com/henrygd/beszel/internal/email"
 	"github.com/henrygd/beszel/internal/hub/config"
+	"github.com/henrygd/beszel/internal/hub/geo"
 	"github.com/henrygd/beszel/internal/hub/heartbeat"
 	"github.com/henrygd/beszel/internal/hub/systems"
 	"github.com/henrygd/beszel/internal/hub/utils"
@@ -33,6 +34,7 @@ type Hub struct {
 	um     *users.UserManager
 	rm     *records.RecordManager
 	sm     *systems.SystemManager
+	geo    *geo.Updater
 	hb     *heartbeat.Heartbeat
 	hbStop chan struct{}
 	// sshKeyMu guards pubKey and signer
@@ -49,6 +51,8 @@ func NewHub(app core.App) *Hub {
 	hub.um = users.NewUserManager(hub)
 	hub.rm = records.NewRecordManager(hub)
 	hub.sm = systems.NewSystemManager(hub)
+	hub.geo = geo.New(app)
+	hub.geo.Bind()
 	hub.hb = heartbeat.New(app, utils.GetEnv)
 	if hub.hb != nil {
 		hub.hbStop = make(chan struct{})
@@ -101,6 +105,8 @@ func (h *Hub) StartHub() error {
 		if err := h.sm.Initialize(); err != nil {
 			return err
 		}
+		// fill in missing system countries in the background
+		go h.geo.Backfill()
 		// start agent-only server if configured (after system manager is ready)
 		if err := h.startAgentServer(e); err != nil {
 			return err

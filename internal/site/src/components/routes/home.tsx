@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro"
 import { memo, Suspense, useEffect, useMemo } from "react"
 import SystemsTable from "@/components/systems-table/systems-table"
+import WorldMapCard from "@/components/world-map/world-map-card"
 import { FooterRepoLink } from "@/components/footer-repo-link"
 
 export default memo(() => {
@@ -13,6 +14,7 @@ export default memo(() => {
 	return useMemo(
 		() => (
 			<>
+				<WorldMapCard />
 				<Suspense>
 					<SystemsTable />
 				</Suspense>

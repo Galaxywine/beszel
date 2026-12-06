@@ -41,6 +41,11 @@ msgstr "{0} 行"
 msgid "{0} selected"
 msgstr "已选择 {0} 个"
 
+#. placeholder {0}: c.items.length
+#: src/components/world-map/dotted-world-map.tsx
+msgid "{0} systems"
+msgstr "{0} 台服务器"
+
 #: src/components/active-alerts.tsx
 msgid "{alertCount, plural, one {# active alert} other {# active alerts}}"
 msgstr "{alertCount, plural, one {# 个活跃警报} other {# 个活跃警报}}"
@@ -93,13 +98,17 @@ msgstr "{total, plural, one {# 个更新} other {# 个更新}}"
 msgid "{totalCount, plural, one {# service} other {# services}}"
 msgstr "{totalCount, plural, other {# 个服务}}"
 
+#: src/components/world-map/dotted-world-map.tsx
+msgid "{unlocated} systems without location"
+msgstr "{unlocated} 台系统未定位"
+
 #: src/components/alerts-history-columns.tsx
 msgid "{value, plural, one {# day} other {# days}}"
 msgstr "{value, plural, one {# 天} other {# 天}}"
 
 #: src/lib/utils.ts
-msgid "1 hour"
-msgstr "1 小时"
+#~ msgid "1 hour"
+#~ msgstr "1 小时"
 
 #. Load average
 #: src/components/routes/system/charts/load-average-chart.tsx
@@ -107,16 +116,16 @@ msgid "1 min"
 msgstr "1 分钟"
 
 #: src/lib/utils.ts
-msgid "1 minute"
-msgstr "1 分钟"
+#~ msgid "1 minute"
+#~ msgstr "1 分钟"
 
 #: src/lib/utils.ts
-msgid "1 week"
-msgstr "1 周"
+#~ msgid "1 week"
+#~ msgstr "1 周"
 
 #: src/lib/utils.ts
-msgid "12 hours"
-msgstr "12 小时"
+#~ msgid "12 hours"
+#~ msgstr "12 小时"
 
 #. Load average
 #: src/components/routes/system/charts/load-average-chart.tsx
@@ -124,17 +133,21 @@ msgid "15 min"
 msgstr "15 分钟"
 
 #: src/lib/utils.ts
-msgid "24 hours"
-msgstr "24 小时"
+#~ msgid "24 hours"
+#~ msgstr "24 小时"
 
 #: src/lib/utils.ts
-msgid "30 days"
-msgstr "30 天"
+#~ msgid "30 days"
+#~ msgstr "30 天"
 
 #. Load average
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "5 min"
 msgstr "5 分钟"
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Accepted status codes"
+msgstr ""
 
 #. Table column
 #: src/components/routes/settings/quiet-hours.tsx
@@ -239,6 +252,23 @@ msgstr "所有容器"
 msgid "All Systems"
 msgstr "所有客户端"
 
+#: src/components/systems-table/systems-table-columns.tsx
+msgid "AP · client avg"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "API key"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+#: src/components/routes/settings/layout.tsx
+msgid "API Keys"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "API keys let scripts and integrations use the Beszel API as your user. A key has the same access as your account and works until it expires or is revoked."
+msgstr ""
+
 #: src/components/system-actions-button.tsx
 msgid "Are you sure you want to delete {name}?"
 msgstr "您确定要删除 {name} 吗？"
@@ -248,17 +278,33 @@ msgstr "您确定要删除 {name} 吗？"
 msgid "Are you sure?"
 msgstr "您确定吗？"
 
+#: src/components/world-map/location-picker.tsx
+msgid "Asia Pacific"
+msgstr "港澳台与亚太"
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+#: src/components/network-monitors-table/network-monitors-columns.tsx
+msgid "Auto"
+msgstr ""
+
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+msgid "Auto (GeoIP)"
+msgstr "自动 (GeoIP)"
+
 #: src/components/copy-to-clipboard.tsx
 msgid "Automatic copy requires a secure context."
 msgstr "自动复制所需的安全上下文。"
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "可用"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "可用"
 
@@ -321,6 +367,10 @@ msgstr "1 小时平均"
 #: src/components/navbar.tsx
 msgid "Backups"
 msgstr "备份"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Balloon minimum"
+msgstr ""
 
 #: src/components/routes/system/charts/network-charts.tsx
 #: src/lib/alerts.ts
@@ -410,6 +460,7 @@ msgstr "可停止"
 
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/api-keys.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/system-actions-button.tsx
 msgid "Cancel"
@@ -500,12 +551,26 @@ msgstr "检查您的通知服务"
 msgid "Checked {0}"
 msgstr "检查于 {0}"
 
+#: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Checks that an A record exists."
+msgstr ""
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Checks that an AAAA record exists."
+msgstr ""
+
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Checksum errors"
 msgstr "校验和错误"
 
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+msgid "City name"
+msgstr "城市名称"
+
 #: src/components/containers-table/containers-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
+#: src/components/proxmox-table/proxmox-table.tsx
 #: src/components/routes/system/package-updates-table.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
@@ -538,9 +603,21 @@ msgstr "点击存储池以查看 vdev 和数据集详情。"
 msgid "Click on a system to view more information."
 msgstr "点击系统查看更多信息。"
 
+#: src/components/proxmox-table/proxmox-table.tsx
+msgid "Click on a VM or container to view more information."
+msgstr ""
+
 #: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "点击复制"
+
+#: src/components/world-map/dotted-world-map.tsx
+msgid "Click to select"
+msgstr "点击选择节点"
+
+#: src/components/world-map/dotted-world-map.tsx
+msgid "Close"
+msgstr "关闭"
 
 #: src/components/login/forgot-pass-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -554,6 +631,15 @@ msgstr "与其他系统比较"
 #: src/components/network-monitors-table/network-monitors-table.tsx
 msgid "Compare with other targets"
 msgstr "与其他目标比较"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Configuration"
+msgstr ""
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Configuration unavailable"
+msgstr ""
 
 #: src/components/routes/settings/notifications.tsx
 msgid "Configure how you receive alert notifications."
@@ -653,6 +739,10 @@ msgstr "复制下面的客户端安装命令，或使用<0>通用令牌</0>自�
 msgid "Copy the<0>docker-compose.yml</0> content for the agent below, or register agents automatically with a <1>universal token</1>."
 msgstr "复制下面的客户端<0>docker-compose.yml</0>内容，或使用<1>通用令牌</1>自动注册客户端。"
 
+#: src/components/routes/settings/api-keys.tsx
+msgid "Copy this key now. It won't be shown again."
+msgstr ""
+
 #: src/components/token-value.tsx
 #: src/components/token-value.tsx
 msgid "Copy token"
@@ -667,9 +757,15 @@ msgctxt "Core system metrics"
 msgid "Core"
 msgstr "核心"
 
+#: src/components/world-map/location-picker.tsx
+msgid "Country code"
+msgstr "国家代码"
+
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
 #: src/components/systems-table/systems-table-columns.tsx
+#: src/components/world-map/dotted-world-map.tsx
 msgid "CPU"
 msgstr "CPU"
 
@@ -704,6 +800,10 @@ msgstr "CPU 时间细分"
 msgid "CPU Usage"
 msgstr "CPU 使用率"
 
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "CPU utilization of VMs and LXC containers"
+msgstr ""
+
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Create"
 msgstr "创建"
@@ -711,6 +811,11 @@ msgstr "创建"
 #: src/components/login/auth-form.tsx
 msgid "Create account"
 msgstr "创建账户"
+
+#: src/components/routes/settings/api-keys.tsx
+#: src/components/routes/settings/api-keys.tsx
+msgid "Create API key"
+msgstr ""
 
 #. Context: date created
 #: src/components/alerts-history-columns.tsx
@@ -756,6 +861,15 @@ msgstr "当前"
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Current state"
 msgstr "当前状态"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Custom city / coordinates..."
+msgstr "自定义城市 / 经纬度..."
+
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+msgid "Custom coordinates"
+msgstr "自定义坐标"
 
 #. Power Cycles
 #: src/components/routes/system/smart-table.tsx
@@ -805,10 +919,20 @@ msgstr "设备"
 msgid "Discharging"
 msgstr "放电中"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Disk"
 msgstr "磁盘"
+
+#: src/components/proxmox-table/proxmox-table-columns.tsx
+msgid "Disk I/O"
+msgstr ""
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Disk throughput of VMs and LXC containers"
+msgstr ""
 
 #: src/components/routes/settings/general.tsx
 msgid "Disk unit"
@@ -941,7 +1065,9 @@ msgstr "暂时"
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
+#: src/components/proxmox-table/guest-sheet.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/api-keys.tsx
 #: src/components/routes/settings/config-yaml.tsx
 #: src/components/routes/settings/heartbeat.tsx
 #: src/components/routes/settings/heartbeat.tsx
@@ -953,6 +1079,14 @@ msgstr "暂时"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Error"
 msgstr "错误"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Europe"
+msgstr "欧洲"
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Every API key you have created will stop working immediately, and you will be signed out of other devices."
+msgstr ""
 
 #: src/components/routes/settings/heartbeat.tsx
 msgid "Example:"
@@ -981,6 +1115,14 @@ msgstr "退出活动状态"
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 msgid "Expired"
 msgstr "已过期"
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Expires {expires}"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Expires after"
+msgstr ""
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Expires after one hour or on hub restart."
@@ -1021,6 +1163,10 @@ msgstr "认证失败"
 #: src/components/network-monitors-table/network-monitors-table.tsx
 msgid "Failed to delete monitors."
 msgstr "删除监控失败。"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Failed to load guest details"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -1064,6 +1210,7 @@ msgstr "风扇"
 
 #: src/components/containers-table/containers-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
+#: src/components/proxmox-table/proxmox-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/package-updates-table.tsx
@@ -1171,6 +1318,10 @@ msgstr "隐藏时间戳"
 msgid "Hide token"
 msgstr "隐藏令牌"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "High availability"
+msgstr ""
+
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgctxt "Button to copy install command"
@@ -1180,6 +1331,10 @@ msgstr "Homebrew 安装命令"
 #: src/components/add-system.tsx
 msgid "Host / IP"
 msgstr "主机/IP"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Hostname"
+msgstr ""
 
 #: src/components/routes/settings/heartbeat.tsx
 msgid "HTTP Method"
@@ -1246,9 +1401,26 @@ msgstr "间隔 (秒)"
 msgid "Invalid email address."
 msgstr "无效的电子邮件地址。"
 
+#: src/components/network-monitors-table/network-monitors-columns.tsx
+msgid "IP"
+msgstr ""
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+#: src/components/network-monitors-table/network-monitors-columns.tsx
+msgid "IP Version"
+msgstr ""
+
 #: src/components/routes/settings/general.tsx
 msgid "Language"
 msgstr "语言"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Lat (or paste \"lat, lon\")"
+msgstr "纬度（可粘贴 纬度, 经度）"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Latitude"
+msgstr "纬度"
 
 #: src/components/systems-table/systems-table.tsx
 msgid "Layout"
@@ -1292,10 +1464,19 @@ msgstr "负载"
 msgid "Load state"
 msgstr "加载状态"
 
+#: src/components/proxmox-table/guest-sheet.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Loading..."
 msgstr "加载中..."
+
+#: src/components/add-system.tsx
+msgid "Location"
+msgstr "位置"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Lock"
+msgstr ""
 
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
@@ -1319,6 +1500,11 @@ msgstr "登录尝试失败"
 msgid "Logs"
 msgstr "日志"
 
+#: src/components/world-map/location-picker.tsx
+#: src/components/world-map/location-picker.tsx
+msgid "Longitude"
+msgstr "经度"
+
 #: src/components/routes/settings/notifications.tsx
 msgid "Looking instead for where to create alerts? Click the bell <0/> icons in the systems table."
 msgstr "在寻找创建警报的位置吗？点击系统表中的铃铛<0/>图标。"
@@ -1336,6 +1522,10 @@ msgstr "1 小时丢包"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Main PID"
 msgstr "主进程 ID"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Mainland China"
+msgstr "中国大陆"
 
 #. Package version
 #: src/components/routes/system/package-updates-table.tsx
@@ -1362,10 +1552,13 @@ msgid "Max 1h"
 msgstr "1 小时最大"
 
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system/info-bar.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systems-table/systems-table-columns.tsx
+#: src/components/world-map/dotted-world-map.tsx
 msgid "Memory"
 msgstr "内存"
 
@@ -1386,6 +1579,10 @@ msgstr "内存使用率"
 #: src/components/routes/system/charts/memory-charts.tsx
 msgid "Memory usage of containers"
 msgstr "容器内存使用量"
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Memory usage of VMs and LXC containers"
+msgstr ""
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
@@ -1419,13 +1616,16 @@ msgstr "挂载点"
 #: src/components/add-system.tsx
 #: src/components/alerts-history-columns.tsx
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Name"
 msgstr "名称"
 
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/systems-table/systems-table-columns.tsx
+#: src/components/world-map/dotted-world-map.tsx
 msgid "Net"
 msgstr "网络"
 
@@ -1463,10 +1663,18 @@ msgstr "容器网络流量"
 msgid "Network traffic of public interfaces"
 msgstr "公共接口的网络流量"
 
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Network traffic of VMs and LXC containers"
+msgstr ""
+
 #. Context: Bytes or bits
 #: src/components/routes/settings/general.tsx
 msgid "Network unit"
 msgstr "网络单位"
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Never"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -1478,9 +1686,17 @@ msgstr "否"
 msgid "No detail data for this pool."
 msgstr "此存储池没有可用的详细数据。"
 
+#: src/components/proxmox-table/proxmox-table.tsx
+msgid "No guests found."
+msgstr ""
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "No logs found."
 msgstr "未找到日志。"
+
+#: src/components/world-map/location-picker.tsx
+msgid "No matching city preset."
+msgstr "未找到匹配预设城市。"
 
 #: src/components/command-palette.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -1491,6 +1707,7 @@ msgstr "未找到结果。"
 #: src/components/containers-table/containers-table.tsx
 #: src/components/containers-table/containers-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
+#: src/components/proxmox-table/proxmox-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/system/package-updates-table.tsx
 #: src/components/routes/system/smart-table.tsx
@@ -1516,6 +1733,14 @@ msgstr "未找到目标。"
 msgid "None"
 msgstr "无"
 
+#: src/components/world-map/location-picker.tsx
+msgid "North America"
+msgstr "北美"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Notes"
+msgstr ""
+
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/layout.tsx
 #: src/components/routes/settings/notifications.tsx
@@ -1529,6 +1754,10 @@ msgstr "通知可能包含近期的容器日志片段。"
 #: src/components/login/auth-form.tsx
 msgid "OAuth 2 / OIDC support"
 msgstr "支持 OAuth 2/OIDC"
+
+#: src/components/world-map/world-map-card.tsx
+msgid "offline"
+msgstr "离线"
 
 #: src/components/routes/settings/config-yaml.tsx
 msgid "On each restart, systems in the database will be updated to match the systems defined in the file."
@@ -1561,6 +1790,10 @@ msgstr "一次性"
 msgid "One-time password"
 msgstr "一次性密码"
 
+#: src/components/world-map/world-map-card.tsx
+msgid "online"
+msgstr "在线"
+
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
@@ -1572,6 +1805,10 @@ msgid "Open menu"
 msgstr "打开菜单"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Optional. Defaults to any status code below 400."
+msgstr ""
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Optional. Defaults to the agent's system resolver."
 msgstr "可选。默认使用 Agent 的系统解析器。"
 
@@ -1579,11 +1816,19 @@ msgstr "可选。默认使用 Agent 的系统解析器。"
 msgid "Or continue with"
 msgstr "或使用以下方式登录"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "OS type"
+msgstr ""
+
 #. Package version
 #: src/components/routes/system/cpu-sheet.tsx
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Other"
 msgstr "其他"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Other Regions"
+msgstr "其他地区"
 
 #: src/components/alerts/alerts-sheet.tsx
 msgid "Overwrite existing alerts"
@@ -1602,6 +1847,7 @@ msgstr "软件包更新"
 msgid "Packet loss (%)"
 msgstr "丢包率 (%)"
 
+#: src/components/command-palette.tsx
 #: src/components/command-palette.tsx
 #: src/components/command-palette.tsx
 #: src/components/command-palette.tsx
@@ -1654,6 +1900,7 @@ msgstr "补丁"
 msgid "Pause"
 msgstr "暂停"
 
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Paused"
 msgstr "已暂停"
@@ -1760,6 +2007,10 @@ msgstr "采集时间下的精确内存使用率"
 msgid "Preferred Language"
 msgstr "首选语言"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Pressure"
+msgstr ""
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Process started"
 msgstr "进程启动"
@@ -1769,6 +2020,31 @@ msgstr "进程启动"
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 msgid "Protocol"
 msgstr "协议"
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Proxmox CPU Usage"
+msgstr ""
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Proxmox Disk I/O"
+msgstr ""
+
+#: src/components/command-palette.tsx
+#: src/components/navbar.tsx
+#: src/components/navbar.tsx
+#: src/components/proxmox-table/proxmox-table.tsx
+#: src/components/proxmox-table/proxmox-table.tsx
+#: src/components/routes/proxmox.tsx
+msgid "Proxmox Guests"
+msgstr ""
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Proxmox Memory Usage"
+msgstr ""
+
+#: src/components/routes/system/charts/proxmox-charts.tsx
+msgid "Proxmox Network I/O"
+msgstr ""
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Public key"
@@ -1801,6 +2077,11 @@ msgid "Raw usage of storage pool {displayName}"
 msgstr "存储池 {displayName} 的原始使用量"
 
 #. Disk read
+#: src/components/routes/system/charts/network-charts.tsx
+msgid "read"
+msgstr ""
+
+#. Disk read
 #. Disk read
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/routes/system/charts/storage-pool-charts.tsx
@@ -1828,6 +2109,10 @@ msgstr "接收"
 msgid "Refresh"
 msgstr "刷新"
 
+#: src/components/world-map/world-map-card.tsx
+msgid "regions"
+msgstr "个地区"
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Relationships"
 msgstr "关系"
@@ -1851,6 +2136,11 @@ msgstr "需要"
 #: src/components/login/forgot-pass-form.tsx
 msgid "Reset Password"
 msgstr "重置密码"
+
+#: src/components/world-map/dotted-world-map.tsx
+#: src/components/world-map/dotted-world-map.tsx
+msgid "Reset view"
+msgstr "重置视图"
 
 #: src/components/alerts-history-columns.tsx
 #: src/components/alerts-history-columns.tsx
@@ -1888,6 +2178,26 @@ msgstr "显示令牌"
 msgid "Revision"
 msgstr "修订"
 
+#: src/components/routes/settings/api-keys.tsx
+msgid "Revoke"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Revoke all API keys"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Revoke all API keys?"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Revoke API keys"
+msgstr ""
+
+#: src/components/routes/settings/api-keys.tsx
+msgid "Revoking invalidates all of your API keys and signs you out of other devices. Changing your password has the same effect."
+msgstr ""
+
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/systems-table/systems-table-columns.tsx
@@ -1902,6 +2212,10 @@ msgstr "轮换令牌"
 #: src/components/ui/data-table-pagination.tsx
 msgid "Rows per page"
 msgstr "每页行数"
+
+#: src/components/proxmox-table/proxmox-table-columns.tsx
+msgid "Running"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Runtime Metrics"
@@ -1951,6 +2265,10 @@ msgstr "安排静默时间，在此期间不会发送通知。"
 #: src/components/navbar.tsx
 msgid "Search"
 msgstr "搜索"
+
+#: src/components/world-map/location-picker.tsx
+msgid "Search city, country, or code..."
+msgstr "搜索城市、国家或代码（如 南京 / tokyo / la）..."
 
 #: src/components/command-palette.tsx
 msgid "Search for systems or settings..."
@@ -2023,6 +2341,10 @@ msgstr "定期向外部监控服务发送外发探测请求，这样您便可以
 msgid "Send test heartbeat"
 msgstr "发送测试 心跳"
 
+#: src/components/routes/settings/api-keys.tsx
+msgid "Send the key in the <0>Authorization</0> header of each request:"
+msgstr ""
+
 #: src/components/routes/system/charts/network-charts.tsx
 msgid "Sent"
 msgstr "发送"
@@ -2030,6 +2352,13 @@ msgstr "发送"
 #: src/components/routes/system/smart-table.tsx
 msgid "Serial Number"
 msgstr "序列号"
+
+#: src/components/systems-table/systems-table.tsx
+#: src/components/systems-table/systems-table.tsx
+#: src/components/world-map/world-map-card.tsx
+#: src/components/world-map/world-map-card.tsx
+msgid "Server Map"
+msgstr "服务器地图"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Service Details"
@@ -2097,6 +2426,8 @@ msgid "State"
 msgstr "状态"
 
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systems-table/systems-table.tsx
@@ -2104,9 +2435,21 @@ msgstr "状态"
 msgid "Status"
 msgstr "状态"
 
+#: src/components/proxmox-table/proxmox-table-columns.tsx
+msgid "Stopped"
+msgstr ""
+
 #: src/components/systemd-table/systemd-table-columns.tsx
 msgid "Sub State"
 msgstr "子状态"
+
+#: src/components/proxmox-table/proxmox-table-columns.tsx
+msgid "Suspended"
+msgstr ""
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "Swap"
+msgstr ""
 
 #: src/components/routes/system/charts/memory-charts.tsx
 msgid "Swap space used by the system"
@@ -2126,6 +2469,7 @@ msgstr "切换主题"
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
@@ -2168,6 +2512,11 @@ msgctxt "Tabs system layout option"
 msgid "Tabs"
 msgstr "标签页"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
+msgid "Tags"
+msgstr ""
+
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
@@ -2176,8 +2525,13 @@ msgstr "目标"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
-msgid "target[,protocol[,port[,interval[,server]]]]"
-msgstr "目标[,协议[,端口[,间隔[,服务器]]]]"
+msgid "target[,protocol[,port[,interval[,server[,ipv4|ipv6]]]]]"
+msgstr ""
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+#: src/components/network-monitors-table/monitor-dialog.tsx
+#~ msgid "target[,protocol[,port[,interval[,server]]]]"
+#~ msgstr "目标[,协议[,端口[,间隔[,服务器]]]]"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Tasks"
@@ -2380,12 +2734,17 @@ msgstr "当状态在上线与掉线之间切换时触发"
 msgid "Triggers when usage of any disk exceeds a threshold"
 msgstr "当任何磁盘的使用率超过阈值时触发"
 
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Type"
 msgstr "类型"
+
+#: src/components/proxmox-table/proxmox-table.tsx
+msgid "Unable to get Proxmox guests from {names}. Check the agent logs for details."
+msgstr ""
 
 #: src/lib/alerts.ts
 msgid "Unhealthy"
@@ -2407,6 +2766,7 @@ msgid "Universal token"
 msgstr "通用令牌"
 
 #. Context: Battery state
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 #: src/lib/i18n.ts
@@ -2440,6 +2800,7 @@ msgstr "更新"
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
@@ -2459,6 +2820,8 @@ msgstr "更新"
 msgid "Upload"
 msgstr "上传"
 
+#: src/components/proxmox-table/guest-sheet.tsx
+#: src/components/proxmox-table/proxmox-table-columns.tsx
 #: src/components/routes/system/info-bar.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Uptime"
@@ -2477,6 +2840,11 @@ msgstr "使用"
 #: src/components/routes/system/charts/storage-pool-charts.tsx
 msgid "Usage of storage pool {displayName}"
 msgstr "存储池 {displayName} 的使用量"
+
+#. placeholder {0}: search.trim()
+#: src/components/world-map/location-picker.tsx
+msgid "Use custom \"{0}\""
+msgstr "使用自定义位置 “{0}”"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Use for self-signed certificates."
@@ -2503,6 +2871,10 @@ msgstr "利用率"
 #: src/components/alerts-history-columns.tsx
 msgid "Value"
 msgstr "值"
+
+#: src/components/proxmox-table/guest-sheet.tsx
+msgid "vCPUs"
+msgstr ""
 
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/system/info-bar.tsx
@@ -2577,6 +2949,11 @@ msgid "Windows command"
 msgstr "Windows 安装命令"
 
 #. Disk write
+#: src/components/routes/system/charts/network-charts.tsx
+msgid "write"
+msgstr ""
+
+#. Disk write
 #. Disk write
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/routes/system/charts/storage-pool-charts.tsx
@@ -2608,3 +2985,14 @@ msgstr "是"
 #: src/components/routes/settings/layout.tsx
 msgid "Your user settings have been updated."
 msgstr "您的用户设置已更新。"
+
+#: src/components/world-map/dotted-world-map.tsx
+#: src/components/world-map/dotted-world-map.tsx
+#: src/components/world-map/dotted-world-map.tsx
+msgid "Zoom in"
+msgstr "放大"
+
+#: src/components/world-map/dotted-world-map.tsx
+#: src/components/world-map/dotted-world-map.tsx
+msgid "Zoom out"
+msgstr "缩小"

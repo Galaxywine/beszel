@@ -23,6 +23,7 @@ import {
 	ArrowUpIcon,
 	EyeIcon,
 	FilterIcon,
+	GlobeIcon,
 	LayoutGridIcon,
 	LayoutListIcon,
 	LoaderCircleIcon,
@@ -45,9 +46,19 @@ import {
 import { DataTablePagination, usePagination } from "@/components/ui/data-table-pagination"
 import { Input } from "@/components/ui/input"
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SystemStatus } from "@/lib/enums"
 import { queueUserSettings } from "@/lib/api"
-import { $downSystems, $pausedSystems, $systems, $systemsLoaded, $upSystems, $userSettings } from "@/lib/stores"
+import {
+	$downSystems,
+	$mapOpen,
+	$pausedSystems,
+	$systems,
+	$systemsLoaded,
+	$upSystems,
+	$userSettings,
+	toggleMapOpen,
+} from "@/lib/stores"
 import { cn, runOnce } from "@/lib/utils"
 import type { SystemRecord } from "@/types"
 import AlertButton from "../alerts/alert-button"
@@ -64,6 +75,7 @@ const preloadSystemDetail = runOnce(() => import("@/components/routes/system.tsx
 export default function SystemsTable() {
 	const data = useStore($systems)
 	const systemsLoaded = useStore($systemsLoaded)
+	const mapOpen = useStore($mapOpen)
 	const downSystems = $downSystems.get()
 	const upSystems = $upSystems.get()
 	const pausedSystems = $pausedSystems.get()
@@ -237,7 +249,7 @@ export default function SystemsTable() {
 						</CardDescription>
 					</div>
 
-					<div className="flex gap-2 ms-auto w-full md:w-80">
+					<div className="flex gap-2 ms-auto w-full md:w-96">
 						<div className="relative flex-1">
 							<Input
 								placeholder={t`Filter...`}
@@ -258,6 +270,22 @@ export default function SystemsTable() {
 								</Button>
 							)}
 						</div>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									type="button"
+									variant={mapOpen ? "secondary" : "outline"}
+									size="icon"
+									aria-label={t`Server Map`}
+									aria-pressed={mapOpen}
+									onClick={toggleMapOpen}
+									className={cn("shrink-0 transition-colors", mapOpen && "border border-border")}
+								>
+									<GlobeIcon className={cn("size-4", mapOpen ? "opacity-100" : "opacity-75")} />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>{t`Server Map`}</TooltipContent>
+						</Tooltip>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button aria-label={t`View`} variant="outline" size="icon">
@@ -388,6 +416,7 @@ export default function SystemsTable() {
 		downSystemsLength,
 		pausedSystemsLength,
 		filter,
+		mapOpen,
 	])
 
 	return (

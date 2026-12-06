@@ -32,6 +32,17 @@ export interface SystemRecord extends RecordModel {
 	info: SystemInfo
 	v: string
 	updated: string
+	/** ISO2 country detected from the host IP */
+	geo_country?: string
+	/** city detected from the host IP */
+	geo_city?: string
+	geo_lat?: number
+	geo_lon?: number
+	/** manually set ISO2 country */
+	loc_country?: string
+	loc_city?: string
+	loc_lat?: number
+	loc_lon?: number
 }
 
 export interface WiFi {

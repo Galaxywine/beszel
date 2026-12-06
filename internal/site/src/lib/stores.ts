@@ -57,6 +57,17 @@ export function toggleLogTimestamps() {
 	globalThis.localStorage?.setItem(logTimestampsKey, JSON.stringify(next))
 }
 
+const mapOpenKey = "besz-map-open"
+
+/** Whether the server world map is visible on the home page */
+export const $mapOpen = atom<boolean>(JSON.parse(globalThis.localStorage?.getItem(mapOpenKey) ?? "true"))
+
+export function toggleMapOpen() {
+	const next = !$mapOpen.get()
+	$mapOpen.set(next)
+	globalThis.localStorage?.setItem(mapOpenKey, JSON.stringify(next))
+}
+
 // export const UserSettingsSchema = v.object({
 // 	chartTime: v.picklist(["1h", "12h", "24h", "1w", "30d"]),
 // 	emails: v.optional(v.array(v.pipe(v.string(), v.email())), [pb?.authStore?.record?.email ?? ""]),

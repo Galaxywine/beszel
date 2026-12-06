@@ -13,7 +13,7 @@ import type { SystemRecord } from "@/types"
 import { SystemStatus } from "./enums"
 
 const COLLECTION = pb.collection<SystemRecord>("systems")
-const FIELDS_DEFAULT = "id,name,host,port,info,status"
+const FIELDS_DEFAULT = "id,name,host,port,info,status,geo_country,geo_city,geo_lat,geo_lon,loc_country,loc_city,loc_lat,loc_lon"
 
 let initialized = false
 // biome-ignore lint/suspicious/noConfusingVoidType: typescript rocks
