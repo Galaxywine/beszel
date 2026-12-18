@@ -225,6 +225,12 @@ func (h *Hub) registerApiRoutes(se *core.ServeEvent) error {
 	apiAuth.GET("/package-updates", h.getPackageUpdates)
 	// get live details for a Proxmox VE guest
 	apiAuth.GET("/proxmox/guest", h.getProxmoxGuest)
+	// get live in-memory peer links for the world map
+	apiAuth.GET("/live-peers", h.getLivePeers)
+	// overseas mesh topology & active path probing
+	apiAuth.GET("/mesh", h.getMesh)
+	apiAuth.POST("/mesh/config", h.saveMeshConfig).BindFunc(excludeReadOnlyRole)
+	apiAuth.POST("/probe-path", h.probePath).BindFunc(excludeReadOnlyRole)
 	// /containers routes
 	if enabled, _ := utils.GetEnv("CONTAINER_DETAILS"); enabled != "false" {
 		// get container logs
@@ -627,4 +633,61 @@ func (h *Hub) refreshZfsData(e *core.RequestEvent) error {
 	}
 
 	return e.JSON(http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// getLivePeers handles GET /api/beszel/live-peers requests.
+func (h *Hub) getLivePeers(e *core.RequestEvent) error {
+	e.Response.Header().Set("Cache-Control", "no-store")
+	return e.JSON(http.StatusOK, h.sm.FetchLivePeers(e.Request.Context(), e.Auth))
+}
+
+// getMesh handles GET /api/beszel/mesh requests.
+func (h *Hub) getMesh(e *core.RequestEvent) error {
+	e.Response.Header().Set("Cache-Control", "no-store")
+	return e.JSON(http.StatusOK, h.sm.GetMeshSnapshot(e.Auth))
+}
+
+// saveMeshConfig handles POST /api/beszel/mesh/config requests.
+func (h *Hub) saveMeshConfig(e *core.RequestEvent) error {
+	var cfg systems.MeshConfig
+	if err := e.BindBody(&cfg); err != nil {
+		return e.BadRequestError("Invalid mesh configuration", err)
+	}
+	updated, err := h.sm.UpdateMeshConfig(e.Auth, cfg)
+	if err != nil {
+		if errors.Is(err, systems.ErrProbeForbidden) {
+			return e.ForbiddenError(err.Error(), err)
+		}
+		return e.BadRequestError(err.Error(), err)
+	}
+	return e.JSON(http.StatusOK, updated)
+}
+
+// probePath handles POST /api/beszel/probe-path requests.
+func (h *Hub) probePath(e *core.RequestEvent) error {
+	var req struct {
+		From  string `json:"from"`
+		To    string `json:"to"`
+		Force bool   `json:"force"`
+	}
+	if err := e.BindBody(&req); err != nil {
+		return e.BadRequestError("Invalid probe request", err)
+	}
+	if req.From == "" || req.To == "" || req.From == req.To {
+		return e.BadRequestError("Invalid from or to system parameter", nil)
+	}
+	link, err := h.sm.ProbePath(e.Request.Context(), e.Auth, req.From, req.To, req.Force)
+	if err != nil {
+		switch {
+		case errors.Is(err, systems.ErrProbeNotFound):
+			return e.NotFoundError("", err)
+		case errors.Is(err, systems.ErrProbeForbidden):
+			return e.ForbiddenError(err.Error(), err)
+		case errors.Is(err, systems.ErrProbeCooldown), errors.Is(err, systems.ErrProbeBusy):
+			return e.TooManyRequestsError(err.Error(), err)
+		default:
+			return e.InternalServerError(err.Error(), err)
+		}
+	}
+	return e.JSON(http.StatusOK, link)
 }
