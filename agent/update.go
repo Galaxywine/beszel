@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"runtime"
 
+	"github.com/henrygd/beszel/internal/forkupdate"
 	"github.com/henrygd/beszel/internal/ghupdate"
 )
 
@@ -74,19 +75,13 @@ func detectRestarter() restarter {
 	return nil
 }
 
-// Update checks GitHub for a newer release of beszel-agent, applies it,
-// fixes SELinux context if needed, and restarts the service.
-func Update(useMirror bool) error {
+// Update checks the Hub mirror (or GitHub fork latest release) for a newer
+// beszel-agent binary, applies it, fixes SELinux context if needed, and restarts the service.
+func Update(_ bool) error {
 	exePath, _ := os.Executable()
 
-	dataDir, err := GetDataDir()
-	if err != nil {
-		dataDir = os.TempDir()
-	}
-	updated, err := ghupdate.Update(ghupdate.Config{
-		ArchiveExecutable: "beszel-agent",
-		DataDir:           dataDir,
-		UseMirror:         useMirror,
+	updated, err := forkupdate.Update(forkupdate.Options{
+		Role: "agent",
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -95,20 +90,29 @@ func Update(useMirror bool) error {
 		return nil
 	}
 
-	// make sure the file is executable
-	if err := os.Chmod(exePath, 0755); err != nil {
-		ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: failed to set executable permissions: %v", err)
-	}
-	// set ownership to beszel:beszel if possible
-	if chownPath, err := exec.LookPath("chown"); err == nil {
-		if err := exec.Command(chownPath, "beszel:beszel", exePath).Run(); err != nil {
-			ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: failed to set file ownership: %v", err)
-		}
-	}
+	PostUpdate(exePath)
+	return nil
+}
 
-	// Fix SELinux context if necessary
-	if err := ghupdate.HandleSELinuxContext(exePath); err != nil {
-		ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: SELinux context handling: %v", err)
+// PostUpdate fixes permissions, ownership, and SELinux context on the replaced binary
+// and restarts the beszel-agent service if running under a supported init system.
+func PostUpdate(exePath string) {
+	if exePath != "" {
+		// make sure the file is executable
+		if err := os.Chmod(exePath, 0755); err != nil {
+			ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: failed to set executable permissions: %v", err)
+		}
+		// set ownership to beszel:beszel if possible
+		if chownPath, err := exec.LookPath("chown"); err == nil {
+			if err := exec.Command(chownPath, "beszel:beszel", exePath).Run(); err != nil {
+				ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: failed to set file ownership: %v", err)
+			}
+		}
+
+		// Fix SELinux context if necessary
+		if err := ghupdate.HandleSELinuxContext(exePath); err != nil {
+			ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: SELinux context handling: %v", err)
+		}
 	}
 
 	// Restart service if running under a recognised init system
@@ -122,6 +126,4 @@ func Update(useMirror bool) error {
 	} else {
 		ghupdate.ColorPrint(ghupdate.ColorYellow, "No supported init system detected; please restart manually if needed.")
 	}
-
-	return nil
 }

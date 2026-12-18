@@ -13,6 +13,7 @@ import (
 	"github.com/henrygd/beszel/agent"
 	"github.com/henrygd/beszel/agent/health"
 	"github.com/henrygd/beszel/agent/utils"
+	"github.com/henrygd/beszel/internal/forkupdate"
 	"github.com/henrygd/beszel/internal/ghupdate"
 	"github.com/spf13/pflag"
 	"golang.org/x/crypto/ssh"
@@ -79,7 +80,7 @@ func (opts *cmdOptions) parse() bool {
 	pflag.StringVarP(&opts.listen, "listen", "l", "", "Address or port to listen on")
 	pflag.StringVarP(&opts.hubURL, "url", "u", "", "URL of the Beszel hub")
 	pflag.StringVarP(&opts.token, "token", "t", "", "Token to use for authentication")
-	chinaMirrors := pflag.BoolP("china-mirrors", "c", false, "Use mirror for update (gh.beszel.dev) instead of GitHub")
+	chinaMirrors := pflag.BoolP("china-mirrors", "c", false, "Deprecated: accepted for CLI compatibility")
 	if ghupdate.SelfUpdateDisabled {
 		_ = pflag.CommandLine.MarkHidden("china-mirrors")
 	}
@@ -120,6 +121,7 @@ func (opts *cmdOptions) parse() bool {
 
 	// Parse all arguments with pflag
 	pflag.Parse()
+	_ = chinaMirrors
 
 	// Must run after pflag.Parse()
 	switch {
@@ -130,7 +132,17 @@ func (opts *cmdOptions) parse() bool {
 		pflag.Usage()
 		return true
 	case subcommand == "update":
-		agent.Update(*chinaMirrors)
+		exePath, _ := os.Executable()
+		updated, err := forkupdate.Update(forkupdate.Options{
+			Role:   "agent",
+			HubURL: opts.hubURL,
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		if updated {
+			agent.PostUpdate(exePath)
+		}
 		return true
 	}
 

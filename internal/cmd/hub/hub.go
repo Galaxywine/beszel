@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/henrygd/beszel"
+	"github.com/henrygd/beszel/internal/forkupdate"
 	"github.com/henrygd/beszel/internal/ghupdate"
 	"github.com/henrygd/beszel/internal/hub"
 	_ "github.com/henrygd/beszel/internal/migrations"
@@ -59,12 +60,23 @@ func getBaseApp() *pocketbase.PocketBase {
 	baseApp.RootCmd.Short = ""
 	// add update command
 	updateCmd := &cobra.Command{
-		Use:    "update",
-		Short:  "Update " + beszel.AppName + " to the latest version",
-		Run:    hub.Update,
+		Use:   "update",
+		Short: "Update " + beszel.AppName + " to the latest fork release",
+		Run: func(_ *cobra.Command, _ []string) {
+			exePath, _ := os.Executable()
+			updated, err := forkupdate.Update(forkupdate.Options{
+				Role: "hub",
+			})
+			if err != nil {
+				log.Fatal(err)
+			}
+			if updated {
+				hub.PostUpdate(exePath)
+			}
+		},
 		Hidden: ghupdate.SelfUpdateDisabled,
 	}
-	updateCmd.Flags().Bool("china-mirrors", false, "Use mirror (gh.beszel.dev) instead of GitHub")
+	updateCmd.Flags().Bool("china-mirrors", false, "Deprecated: accepted for CLI compatibility")
 	baseApp.RootCmd.AddCommand(updateCmd)
 	// add health command
 	baseApp.RootCmd.AddCommand(newHealthCmd())

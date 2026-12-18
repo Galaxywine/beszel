@@ -6,32 +6,17 @@ import (
 	"os"
 	"os/exec"
 
+	"github.com/henrygd/beszel/internal/forkupdate"
 	"github.com/henrygd/beszel/internal/ghupdate"
 	"github.com/spf13/cobra"
 )
 
-// Update updates beszel to the latest version
-func Update(cmd *cobra.Command, _ []string) {
-	dataDir := os.TempDir()
+// Update updates beszel hub to the latest fork release.
+func Update(_ *cobra.Command, _ []string) {
+	exePath, _ := os.Executable()
 
-	// set dataDir to ./beszel_data if it exists
-	if _, err := os.Stat("./beszel_data"); err == nil {
-		dataDir = "./beszel_data"
-	}
-
-	// Check if china-mirrors flag is set
-	useMirror, _ := cmd.Flags().GetBool("china-mirrors")
-
-	// Get the executable path before update
-	exePath, err := os.Executable()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	updated, err := ghupdate.Update(ghupdate.Config{
-		ArchiveExecutable: "beszel",
-		DataDir:           dataDir,
-		UseMirror:         useMirror,
+	updated, err := forkupdate.Update(forkupdate.Options{
+		Role: "hub",
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -40,14 +25,18 @@ func Update(cmd *cobra.Command, _ []string) {
 		return
 	}
 
-	// make sure the file is executable
-	if err := os.Chmod(exePath, 0755); err != nil {
-		fmt.Printf("Warning: failed to set executable permissions: %v\n", err)
-	}
+	PostUpdate(exePath)
+}
 
-	// Fix SELinux context if necessary
-	if err := ghupdate.HandleSELinuxContext(exePath); err != nil {
-		ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: SELinux context handling: %v", err)
+// PostUpdate fixes permissions/SELinux context on the replaced binary and restarts the service if active.
+func PostUpdate(exePath string) {
+	if exePath != "" {
+		if err := os.Chmod(exePath, 0755); err != nil {
+			fmt.Printf("Warning: failed to set executable permissions: %v\n", err)
+		}
+		if err := ghupdate.HandleSELinuxContext(exePath); err != nil {
+			ghupdate.ColorPrintf(ghupdate.ColorYellow, "Warning: SELinux context handling: %v", err)
+		}
 	}
 
 	// Try to restart the service if it's running

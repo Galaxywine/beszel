@@ -204,6 +204,10 @@ func (h *Hub) registerApiRoutes(se *core.ServeEvent) error {
 	apiAuth.GET("/config-yaml", config.GetYamlConfig).BindFunc(requireAdminRole)
 	// handle agent websocket connection
 	apiNoAuth.GET("/agent-connect", h.handleAgentConnect)
+	// fork release mirror & cache endpoints for agents
+	forkMirror := newForkUpdateMirror(h.DataDir())
+	apiNoAuth.GET("/fork-update/checksums", forkMirror.handleChecksums)
+	apiNoAuth.GET("/fork-update/binary/{name}", forkMirror.handleBinary)
 	// get, create, or delete universal tokens (POST keeps tokens out of URLs; GET is kept for legacy clients)
 	apiAuth.GET("/universal-token", h.handleUniversalToken).BindFunc(excludeReadOnlyRole)
 	apiAuth.POST("/universal-token", h.handleUniversalToken).BindFunc(excludeReadOnlyRole)
