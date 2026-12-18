@@ -54,6 +54,19 @@ export interface WiFi {
 	p?: string
 }
 
+export interface PeerLink {
+	/** target system ID */
+	id: string
+	/** kernel TCP RTT in microseconds if > 0 */
+	r?: number
+	/** true if this system initiated the outbound connection */
+	o?: boolean
+	/** measured peer-to-peer TCP throughput in bytes/sec */
+	b?: number
+	/** true when the reporting agent measured per-socket TCP byte deltas */
+	bm?: boolean
+}
+
 export interface SystemInfo {
 	/** connected Wi-Fi interfaces */
 	wf?: Record<string, WiFi>
@@ -111,6 +124,8 @@ export interface SystemInfo {
 	pve?: [number, number]
 	/** proxmox monitoring is configured on the agent */
 	pvc?: boolean
+	/** passive live TCP peer links to other monitored systems */
+	pl?: PeerLink[]
 }
 
 export interface SystemStats {
@@ -820,4 +835,44 @@ export interface NetworkMonitorStatsRecord {
 	type?: string
 	stats: Record<string, MonitorStats>
 	created: number // unix timestamp (ms) for Recharts xAxis
+}
+
+export type TopoRole = "cn_edge" | "relay_shield" | "overseas_exit" | "isolated"
+
+export interface NodeMeshConfig {
+	role: TopoRole
+	mesh: boolean
+}
+
+export interface MeshHop {
+	ttl: number
+	ip?: string
+	rttUs?: number
+	loss?: boolean
+	asn?: number
+	org?: string
+	city?: string
+	country?: string
+	lat?: number
+	lon?: number
+	inferred?: boolean
+}
+
+export interface MeshLink {
+	from: string
+	to: string
+	rttUs: number
+	loss: number
+	reached: boolean
+	mode: string
+	updatedAt: number
+	corridor?: string
+	hops?: MeshHop[]
+}
+
+export interface MeshState {
+	enabled: boolean
+	intervalMin: number
+	roles: Record<string, NodeMeshConfig>
+	links: MeshLink[]
 }
