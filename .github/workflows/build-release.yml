@@ -89,12 +89,20 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -108,16 +116,32 @@ jobs:
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
+            NAME="${GITHUB_REF_NAME}"
+            IS_ROLLING="false"
           elif [[ -n "${INPUT_RELEASE_TAG}" ]]; then
             TAG="${INPUT_RELEASE_TAG}"
+            NAME="${INPUT_RELEASE_TAG}"
+            IS_ROLLING="false"
           else
-            TAG="build-${GITHUB_SHA::7}"
+            TAG="latest"
+            NAME="Latest Build (${GITHUB_SHA::7})"
+            IS_ROLLING="true"
           fi
           echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "release_name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "is_rolling=${IS_ROLLING}" >> "$GITHUB_OUTPUT"
+
+      - name: Move rolling latest tag
+        if: steps.release_meta.outputs.is_rolling == 'true'
+        run: |
+          git tag -f latest "${GITHUB_SHA}"
+          git push -f origin refs/tags/latest
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_meta.outputs.tag_name }}
+          name: ${{ steps.release_meta.outputs.release_name }}
           files: dist-bin/*
           generate_release_notes: true
+          make_latest: true
