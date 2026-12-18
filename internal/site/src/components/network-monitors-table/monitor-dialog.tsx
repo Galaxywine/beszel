@@ -702,9 +702,39 @@ export function AddMonitorDialog({ systemId, monitors }: { systemId?: string; mo
 								</div>
 							)}
 							<div className="grow flex flex-col gap-2">
-								<Label htmlFor="bulk-monitors" className="sr-only">
-									Entries
-								</Label>
+								<div className="flex items-center justify-between gap-2">
+									<Label htmlFor="bulk-monitors" className="sr-only">
+										Entries
+									</Label>
+									{systems.length > 0 && (
+										<DropdownMenu>
+											<DropdownMenuTrigger asChild>
+												<Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 text-xs ms-auto">
+													<ServerIcon className="size-3.5 text-muted-foreground" />
+													<Trans>Systems</Trans>
+													<ChevronDownIcon className="size-3.5 text-muted-foreground" />
+												</Button>
+											</DropdownMenuTrigger>
+											<DropdownMenuContent align="end" className="max-h-64 w-72 overflow-y-auto">
+												{systems
+													.filter((sys) => !!sys.host?.trim())
+													.map((sys) => (
+														<DropdownMenuItem
+															key={sys.id}
+															onClick={() => {
+																const host = sys.host.trim()
+																setBulkInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n${host}` : host))
+															}}
+															className="flex items-center justify-between gap-2"
+														>
+															<span className="truncate font-medium">{sys.name}</span>
+															<span className="truncate font-mono text-xs text-muted-foreground">{sys.host}</span>
+														</DropdownMenuItem>
+													))}
+											</DropdownMenuContent>
+										</DropdownMenu>
+									)}
+								</div>
 								<Textarea
 									id="bulk-monitors"
 									value={bulkInput}
@@ -908,9 +938,47 @@ function MonitorDialogContent({
 					</div>
 				)}
 				<div className="grid gap-2">
-					<Label>
-						<Trans>Target</Trans>
-					</Label>
+					<div className="flex items-center justify-between gap-2">
+						<Label>
+							<Trans>Target</Trans>
+						</Label>
+						{systems.length > 1 && (
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={loading}
+										className="h-6 px-2 gap-1 text-xs text-muted-foreground hover:text-foreground"
+									>
+										<ServerIcon className="size-3" />
+										<Trans>Select a system</Trans>
+										<ChevronDownIcon className="size-3" />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end" className="max-h-64 w-72 overflow-y-auto">
+									{systems
+										.filter((sys) => {
+											if (!sys.host?.trim()) return false
+											const singleSourceId =
+												systemId ?? (isEditing ? selectedSystemId : selectedSystemIds.size === 1 ? Array.from(selectedSystemIds)[0] : "")
+											return sys.id !== singleSourceId
+										})
+										.map((sys) => (
+											<DropdownMenuItem
+												key={sys.id}
+												onClick={() => setTarget(sys.host.trim())}
+												className="flex items-center justify-between gap-2"
+											>
+												<span className="truncate font-medium">{sys.name}</span>
+												<span className="truncate font-mono text-xs text-muted-foreground">{sys.host}</span>
+											</DropdownMenuItem>
+										))}
+								</DropdownMenuContent>
+							</DropdownMenu>
+						)}
+					</div>
 					<Input
 						value={target}
 						onChange={(e) => setTarget(e.target.value)}
