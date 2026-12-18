@@ -52,6 +52,7 @@ type System struct {
 	data           *system.CombinedData           // system data from agent
 	ctx            context.Context                // Context for stopping the updater
 	cancel         context.CancelFunc             // Stops and removes system from updater
+	wsMu           sync.RWMutex                   // Protects WsConn reads/clears
 	WsConn         *ws.WsConn                     // Handler for agent WebSocket connection
 	agentVersion   atomic.Pointer[semver.Version] // Use getAgentVersion/setAgentVersion
 	updateTicker   *time.Ticker                   // Ticker for updating the system
@@ -149,7 +150,7 @@ func (sys *System) StartUpdater() {
 				_ = sys.setDown(err)
 			}
 		case <-downChan:
-			sys.WsConn = nil
+			sys.clearWsConn()
 			downChan = nil
 			_ = sys.setDown(nil)
 		case <-jitter:
@@ -181,8 +182,8 @@ func (sys *System) update() error {
 		// extends the read deadline without needing a reply (see ws.deadline).
 		// Once the agent has been silent for maxAgentSilence, stop pinging and let
 		// the deadline close what is likely a dead connection.
-		if sys.WsConn != nil && sys.WsConn.IsConnected() && sys.WsConn.TimeSinceLastMessage() < maxAgentSilence {
-			_ = sys.WsConn.Ping()
+		if wsConn := sys.getWsConn(); wsConn != nil && wsConn.IsConnected() && wsConn.TimeSinceLastMessage() < maxAgentSilence {
+			_ = wsConn.Ping()
 		}
 		return err
 	}
@@ -247,12 +248,13 @@ func (sys *System) update() error {
 }
 
 func (sys *System) handlePaused() {
-	if sys.WsConn == nil {
+	wsConn := sys.getWsConn()
+	if wsConn == nil {
 		// if the system is paused and there's no websocket connection, remove the system
 		_ = sys.manager.RemoveSystem(sys.Id)
 	} else {
 		// Send a ping to the agent to keep the connection alive if the system is paused
-		if err := sys.WsConn.Ping(); err != nil {
+		if err := wsConn.Ping(); err != nil {
 			sys.manager.hub.Logger().Warn("Failed to ping agent", "system", sys.Id, "err", err)
 			_ = sys.manager.RemoveSystem(sys.Id)
 		}
@@ -344,6 +346,7 @@ func (sys *System) createRecords(data *system.CombinedData) (*core.Record, error
 
 		// update system record (do this last because it triggers alerts and we need above records to be inserted first)
 		systemRecord.Set("status", up)
+		sys.manager.resolvePeerLinks(sys.Id, &data.Info)
 		// Distinguish an idle GPU from a system without GPU data (#2312)
 		info := struct {
 			system.Info
@@ -723,8 +726,8 @@ func (sys *System) getContext(ctx context.Context) (context.Context, context.Can
 // This is the unified request method that uses the transport abstraction.
 func (sys *System) request(ctx context.Context, action common.WebSocketAction, req any, dest any) error {
 	// Try WebSocket first
-	if sys.WsConn != nil && sys.WsConn.IsConnected() {
-		wsTransport := transport.NewWebSocketTransport(sys.WsConn)
+	if wsConn := sys.getWsConn(); wsConn != nil && wsConn.IsConnected() {
+		wsTransport := transport.NewWebSocketTransport(wsConn)
 		if err := wsTransport.Request(ctx, action, req, dest); err == nil {
 			return nil
 		} else if !shouldFallbackToSSH(err) {
@@ -814,8 +817,143 @@ func (sys *System) setAgentVersion(v semver.Version) {
 // fetchDataFromAgent attempts to fetch data from the agent, prioritizing WebSocket if available.
 // Each fetch decodes into a new struct: CBOR leaves fields the agent omits
 // untouched, and real-time and regular updates may fetch concurrently.
+func (sys *System) getWsConn() *ws.WsConn {
+	sys.wsMu.RLock()
+	defer sys.wsMu.RUnlock()
+	return sys.WsConn
+}
+
+func (sys *System) clearWsConn() {
+	sys.wsMu.Lock()
+	sys.WsConn = nil
+	sys.wsMu.Unlock()
+}
+
+// fetchLiveDataFromAgent performs a passive, context-aware data fetch for live
+// peer map polling without closing WebSocket/SSH connections or triggering
+// network monitor syncs on caller cancellation or transient timeouts.
+func (sys *System) fetchLiveDataFromAgent(ctx context.Context, options common.DataRequestOptions) (*system.CombinedData, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if wsConn := sys.getWsConn(); wsConn != nil && wsConn.IsConnected() {
+		if sys.getAgentVersion().LT(beszel.MinVersionAgentResponse) {
+			return nil, errors.New("legacy agent does not support live peer polling")
+		}
+		wsTransport := transport.NewWebSocketTransport(wsConn)
+		data := &system.CombinedData{}
+		if err := wsTransport.Request(ctx, common.GetData, options, data); err != nil {
+			return nil, err
+		}
+		return data, nil
+	}
+
+	return sys.fetchLiveDataViaSSH(ctx, options)
+}
+
+func (sys *System) fetchLiveDataViaSSH(ctx context.Context, options common.DataRequestOptions) (*system.CombinedData, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	sshTransport, err := sys.getSSHTransport()
+	if err != nil {
+		return nil, err
+	}
+	client, err := sshTransport.Connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if sys.getAgentVersion().LT(beszel.MinVersionAgentResponse) {
+		return nil, errors.New("legacy agent does not support live peer polling")
+	}
+
+	type result struct {
+		data *system.CombinedData
+		err  error
+	}
+	done := make(chan result, 1)
+	var sessionMu sync.Mutex
+	var activeSession *ssh.Session
+	var cancelled bool
+
+	go func() {
+		session, err := client.NewSession()
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		sessionMu.Lock()
+		if cancelled {
+			sessionMu.Unlock()
+			_ = session.Close()
+			done <- result{err: ctx.Err()}
+			return
+		}
+		activeSession = session
+		sessionMu.Unlock()
+		defer session.Close()
+
+		stdout, err := session.StdoutPipe()
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		stdin, err := session.StdinPipe()
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		if err := session.Shell(); err != nil {
+			done <- result{err: err}
+			return
+		}
+
+		req := common.HubRequest[any]{Action: common.GetData, Data: options}
+		if err := cbor.NewEncoder(stdin).Encode(req); err != nil {
+			_ = stdin.Close()
+			done <- result{err: err}
+			return
+		}
+		_ = stdin.Close()
+
+		var resp common.AgentResponse
+		if err := cbor.NewDecoder(stdout).Decode(&resp); err != nil {
+			done <- result{err: err}
+			return
+		}
+		if resp.Error != "" {
+			done <- result{err: transport.AgentError(resp.Error)}
+			return
+		}
+		data := &system.CombinedData{}
+		if err := transport.UnmarshalResponse(resp, common.GetData, data); err != nil {
+			done <- result{err: err}
+			return
+		}
+		if err := session.Wait(); err != nil {
+			done <- result{err: err}
+			return
+		}
+		done <- result{data: data}
+	}()
+
+	select {
+	case res := <-done:
+		return res.data, res.err
+	case <-ctx.Done():
+		sessionMu.Lock()
+		cancelled = true
+		s := activeSession
+		sessionMu.Unlock()
+		if s != nil {
+			_ = s.Close()
+		}
+		return nil, ctx.Err()
+	}
+}
+
 func (sys *System) fetchDataFromAgent(options common.DataRequestOptions) (*system.CombinedData, error) {
-	if sys.WsConn != nil && sys.WsConn.IsConnected() {
+	if wsConn := sys.getWsConn(); wsConn != nil && wsConn.IsConnected() {
 		wsData, err := sys.fetchDataViaWebSocket(options)
 		if err == nil {
 			sys.syncPendingNetworkMonitors()
@@ -850,12 +988,13 @@ var wsDataRequestTimeout = 30 * time.Second
 var maxAgentSilence = 3 * time.Minute
 
 func (sys *System) fetchDataViaWebSocket(options common.DataRequestOptions) (*system.CombinedData, error) {
-	if sys.WsConn == nil || !sys.WsConn.IsConnected() {
+	wsConn := sys.getWsConn()
+	if wsConn == nil || !wsConn.IsConnected() {
 		return nil, errors.New("no websocket connection")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), wsDataRequestTimeout)
 	defer cancel()
-	wsTransport := transport.NewWebSocketTransport(sys.WsConn)
+	wsTransport := transport.NewWebSocketTransport(wsConn)
 	data := &system.CombinedData{}
 	if err := wsTransport.Request(ctx, common.GetData, options, data); err != nil {
 		return nil, err
@@ -929,6 +1068,15 @@ func (sys *System) FetchZfsDataFromAgent(force bool) (*zfs.ZfsData, error) {
 	var result zfs.ZfsData
 	err := sys.request(ctx, common.GetZfsData, common.ZfsDataRequest{Force: force}, &result)
 	return &result, err
+}
+
+// ProbePathFromAgent runs a security-bounded active path probe from this agent to a target IP.
+func (sys *System) ProbePathFromAgent(ctx context.Context, req common.ProbePathRequest) (common.ProbePathResult, error) {
+	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	var result common.ProbePathResult
+	err := sys.request(probeCtx, common.ProbePath, req, &result)
+	return result, err
 }
 
 func MakeStableHashId(strings ...string) string {
@@ -1102,8 +1250,8 @@ func (sys *System) closeSSHConnection() {
 // to allow updating via SSH. It will be removed if the WS connection is re-established.
 // The system will be set as down a few seconds later if the connection is not re-established.
 func (sys *System) closeWebSocketConnection() {
-	if sys.WsConn != nil {
-		sys.WsConn.Close(nil)
+	if wsConn := sys.getWsConn(); wsConn != nil {
+		wsConn.Close(nil)
 	}
 }
 
