@@ -32,6 +32,8 @@ const (
 	GetSystemdLogs
 	// Request live details for a Proxmox VE guest from the agent.
 	GetProxmoxGuestDetails
+	// Request an active network path probe from the agent.
+	ProbePath
 	// Add new actions here...
 )
 
@@ -96,4 +98,26 @@ type SystemdLogsRequest struct {
 
 type ProxmoxGuestDetailsRequest struct {
 	VMID uint32 `cbor:"0,keyasint"`
+}
+
+type ProbePathRequest struct {
+	TargetIP   string `cbor:"0,keyasint"`
+	TargetPort uint16 `cbor:"1,keyasint,omitzero"`
+	Mode       string `cbor:"2,keyasint,omitzero"`
+	MaxHops    uint8  `cbor:"3,keyasint,omitzero"`
+	TimeoutMs  uint16 `cbor:"4,keyasint,omitzero"`
+}
+
+type RawHop struct {
+	TTL   uint8  `cbor:"0,keyasint"`
+	IP    string `cbor:"1,keyasint,omitzero"`
+	RttUs uint32 `cbor:"2,keyasint,omitzero"`
+	Loss  bool   `cbor:"3,keyasint,omitzero"`
+}
+
+type ProbePathResult struct {
+	ModeUsed   string   `cbor:"0,keyasint"`
+	TotalRttUs uint32   `cbor:"1,keyasint,omitzero"`
+	Reached    bool     `cbor:"2,keyasint,omitzero"`
+	Hops       []RawHop `cbor:"3,keyasint,omitzero"`
 }

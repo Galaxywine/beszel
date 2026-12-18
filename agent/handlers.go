@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/fxamacker/cbor/v2"
 	"github.com/henrygd/beszel/internal/common"
@@ -61,6 +62,7 @@ func NewHandlerRegistry() *HandlerRegistry {
 	registry.Register(common.GetZfsData, &GetZfsDataHandler{})
 	registry.Register(common.GetPackageUpdates, &GetPackageUpdatesHandler{})
 	registry.Register(common.GetProxmoxGuestDetails, &GetProxmoxGuestDetailsHandler{})
+	registry.Register(common.ProbePath, &ProbePathHandler{})
 
 	return registry
 }
@@ -321,4 +323,25 @@ func (h *GetProxmoxGuestDetailsHandler) Handle(hctx *HandlerContext) error {
 		return proxmoxUserError(err)
 	}
 	return hctx.SendResponse(details, hctx.RequestID)
+}
+
+////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
+
+// ProbePathHandler handles active path probe requests from the hub.
+type ProbePathHandler struct{}
+
+func (h *ProbePathHandler) Handle(hctx *HandlerContext) error {
+	var req common.ProbePathRequest
+	if err := cbor.Unmarshal(hctx.Request.Data, &req); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+
+	result, err := runProbePath(ctx, req)
+	if err != nil {
+		return err
+	}
+	return hctx.SendResponse(result, hctx.RequestID)
 }

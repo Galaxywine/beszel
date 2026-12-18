@@ -234,3 +234,32 @@
 	transform-box: fill-box;
 	transform-origin: center;
 }
+
+@keyframes map-cable-flow {
+	from {
+		stroke-dashoffset: 0;
+	}
+	to {
+		stroke-dashoffset: -25;
+	}
+}
+
+.map-cable-flow {
+	animation-name: map-cable-flow;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+}
+
+@keyframes map-cable-down {
+	0%,
+	100% {
+		opacity: 0.9;
+	}
+	50% {
+		opacity: 0.35;
+	}
+}
+
+.map-cable-down {
+	animation: map-cable-down 1.8s ease-in-out infinite;
+}

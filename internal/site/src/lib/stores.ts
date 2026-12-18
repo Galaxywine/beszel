@@ -1,5 +1,5 @@
 import { atom, computed, map, type ReadableAtom } from "nanostores"
-import type { AlertMap, ChartTimes, SystemRecord, UpdateInfo, UserSettings } from "@/types"
+import type { AlertMap, ChartTimes, MeshState, PeerLink, SystemRecord, UpdateInfo, UserSettings } from "@/types"
 import { pb } from "./api"
 import { Unit } from "./enums"
 
@@ -46,27 +46,62 @@ export const $chartTime = atom<ChartTimes>(defaultChartTime)
 /** Whether to display average or max chart values */
 export const $maxValues = atom(false)
 
+function readStoredBool(key: string, fallback: boolean): boolean {
+	try {
+		const raw = globalThis.localStorage?.getItem(key)
+		if (raw === null || raw === undefined) return fallback
+		const parsed = JSON.parse(raw)
+		return typeof parsed === "boolean" ? parsed : fallback
+	} catch {
+		return fallback
+	}
+}
+
+function writeStoredBool(key: string, value: boolean): void {
+	try {
+		globalThis.localStorage?.setItem(key, JSON.stringify(value))
+	} catch {
+		// Ignore quota / privacy mode errors
+	}
+}
+
 const logTimestampsKey = "besz-log-ts"
 
 /** Whether to show timestamps in Docker and systemd logs */
-export const $showLogTimestamps = atom<boolean>(JSON.parse(globalThis.localStorage?.getItem(logTimestampsKey) ?? "true"))
+export const $showLogTimestamps = atom<boolean>(readStoredBool(logTimestampsKey, true))
 
 export function toggleLogTimestamps() {
 	const next = !$showLogTimestamps.get()
 	$showLogTimestamps.set(next)
-	globalThis.localStorage?.setItem(logTimestampsKey, JSON.stringify(next))
+	writeStoredBool(logTimestampsKey, next)
 }
 
 const mapOpenKey = "besz-map-open"
 
 /** Whether the server world map is visible on the home page */
-export const $mapOpen = atom<boolean>(JSON.parse(globalThis.localStorage?.getItem(mapOpenKey) ?? "true"))
+export const $mapOpen = atom<boolean>(readStoredBool(mapOpenKey, true))
 
 export function toggleMapOpen() {
 	const next = !$mapOpen.get()
 	$mapOpen.set(next)
-	globalThis.localStorage?.setItem(mapOpenKey, JSON.stringify(next))
+	writeStoredBool(mapOpenKey, next)
 }
+
+export interface LivePeerSnapshot {
+	pl?: PeerLink[]
+	bb?: number
+}
+
+/** Live in-memory peer link & bandwidth overrides polled on demand while the world map is open */
+export const $livePeers = map<Record<string, LivePeerSnapshot>>({})
+
+export type MapMode = "traffic" | "mesh"
+
+/** Current world map visualization mode: active live traffic vs overseas mesh */
+export const $mapMode = atom<MapMode>("traffic")
+
+/** Overseas mesh state (roles, schedule config, probed links) polled while the world map is open */
+export const $meshState = atom<MeshState | null>(null)
 
 // export const UserSettingsSchema = v.object({
 // 	chartTime: v.picklist(["1h", "12h", "24h", "1w", "30d"]),

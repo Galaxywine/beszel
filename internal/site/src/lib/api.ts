@@ -4,7 +4,15 @@ import { basePath } from "@/components/router"
 import { toast } from "@/components/ui/use-toast"
 import { dynamicActivate, getLocale } from "@/lib/i18n"
 import type { ChartTimes, UserSettings } from "@/types"
-import { $alerts, $allSystemsById, $allSystemsByName, $userSettings, hydrateUserSettings } from "./stores"
+import {
+	$alerts,
+	$allSystemsById,
+	$allSystemsByName,
+	$livePeers,
+	$meshState,
+	$userSettings,
+	hydrateUserSettings,
+} from "./stores"
 import { chartTimeData, debounce } from "./utils"
 
 /** PocketBase JS Client */
@@ -35,7 +43,11 @@ pb.afterSend = (response, data) => {
 	if (
 		(response.status === 401 || response.status === 403) &&
 		pb.authStore.token &&
-		!response.url.includes("auth-refresh")
+		!response.url.includes("auth-refresh") &&
+		!(
+			response.status === 403 &&
+			(response.url.includes("/api/beszel/probe-path") || response.url.includes("/api/beszel/mesh/config"))
+		)
 	) {
 		verifyAuthDebounced()
 	}
@@ -47,6 +59,8 @@ export function logOut() {
 	$allSystemsByName.set({})
 	$allSystemsById.set({})
 	$alerts.set({})
+	$livePeers.set({})
+	$meshState.set(null)
 	$userSettings.set({} as UserSettings)
 	sessionStorage.setItem("lo", "t") // prevent auto login on logout
 	pb.authStore.clear()

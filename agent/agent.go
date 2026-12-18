@@ -61,6 +61,7 @@ type Agent struct {
 	monitorManager            *MonitorManager                                       // Manages network monitors
 	storagePoolManager        *StoragePoolManager                                   // Manages storage pool and dataset data
 	packageUpdates            *packageUpdatesManager                                // Checks for pending package updates
+	peerTracker               *peerTracker                                          // Passively observes active TCP peer IPs
 	lastHubRequest            atomic.Int64                                          // Wall clock Unix nanoseconds of the last hub stats request
 }
 
@@ -181,6 +182,7 @@ func NewAgent(dataDir ...string) (agent *Agent, err error) {
 	}
 
 	agent.packageUpdates = newPackageUpdatesManager(agent.dataDir)
+	agent.peerTracker = newPeerTracker(agent.getPeerExclusion)
 
 	// initialize GPU manager
 	agent.gpuManager, err = NewGPUManager()
@@ -246,6 +248,11 @@ func (a *Agent) gatherStats(options common.DataRequestOptions) *system.CombinedD
 		}
 	}
 
+	if a.peerTracker != nil {
+		data.Info.HostIPs = collectLocalGlobalIPs()
+		data.Info.RawPeers = a.peerTracker.snapshot()
+	}
+
 	if a.monitorManager != nil {
 		data.Monitors = a.monitorManager.GetResults(cacheTimeMs)
 		slog.Debug("Monitors", "data", data.Monitors)
@@ -307,6 +314,11 @@ func (a *Agent) gatherStats(options common.DataRequestOptions) *system.CombinedD
 // It runs until ctx is cancelled or the process receives SIGINT or SIGTERM.
 func (a *Agent) Start(ctx context.Context, serverOptions ServerOptions) error {
 	a.keys = serverOptions.Keys
+	defer func() {
+		if a.peerTracker != nil {
+			a.peerTracker.stop()
+		}
+	}()
 	err := a.connectionManager.Start(ctx, serverOptions)
 	if err != nil {
 		a.cleanupSensorShadow()

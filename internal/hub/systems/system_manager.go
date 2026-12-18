@@ -51,6 +51,9 @@ type SystemManager struct {
 	sshConfig           *ssh.ClientConfig                     // SSH client configuration for system connections
 	smartFetchMap       *expirymap.ExpiryMap[smartFetchState] // Stores last SMART fetch time/result; TTL is only for cleanup
 	zfsFetchMap         *expirymap.ExpiryMap[zfsFetchState]   // Stores last ZFS fetch time/result; TTL is only for cleanup
+	peers               *peerMatcher                          // Whitelist matcher for passive peer topology links
+	livePeers           livePeersCache                        // Short-TTL shared cache & coalescing for live peer polls
+	mesh                *meshManager                          // Topology role policy gate & overseas mesh scheduler
 	realtimeMutex       sync.Mutex                            // Protects all realtime worker and subscription state
 	activeSubscriptions map[string]*subscriptionInfo          // Realtime subscriptions keyed by system ID
 	realtimeWorkerStop  chan struct{}                         // Stops the current realtime worker generation
@@ -80,8 +83,10 @@ func NewSystemManager(hub hubLike) *SystemManager {
 		hub:                 hub,
 		smartFetchMap:       expirymap.New[smartFetchState](time.Hour),
 		zfsFetchMap:         expirymap.New[zfsFetchState](time.Hour),
+		peers:               newPeerMatcher(),
 		activeSubscriptions: make(map[string]*subscriptionInfo),
 	}
+	sm.mesh = newMeshManager(sm)
 	sm.ctx, sm.cancel = context.WithCancel(context.Background())
 	return sm
 }
@@ -100,6 +105,13 @@ func (sm *SystemManager) GetSystem(systemID string) (*System, error) {
 // Systems are started with staggered delays to prevent overwhelming the hub during startup.
 func (sm *SystemManager) Initialize() error {
 	sm.bindEventHooks()
+
+	if sm.mesh != nil {
+		if err := sm.mesh.loadConfig(); err != nil && sm.hub != nil {
+			sm.hub.Logger().Warn("Failed to load mesh_config.json", "err", err)
+		}
+		sm.mesh.start(sm.ctx)
+	}
 
 	// Initialize SSH client configuration
 	err := sm.createSSHClientConfig()
@@ -162,7 +174,7 @@ func (sm *SystemManager) onTokenRotated(e *core.RecordEvent) error {
 		return e.Next()
 	}
 	// No need to close connection if not connected via websocket
-	if system.WsConn == nil {
+	if system.getWsConn() == nil {
 		return e.Next()
 	}
 	system.setDown(nil)
@@ -229,7 +241,7 @@ func (sm *SystemManager) onRecordAfterUpdateSuccess(e *core.RecordEvent) error {
 		// system address or other connection setting is changed.
 		_ = deactivateAlerts(e.App, e.Record.Id, true)
 		// Resume monitoring, preferring existing WebSocket connection
-		if ok && system.WsConn != nil {
+		if ok && system.getWsConn() != nil {
 			go system.update()
 			return e.Next()
 		}
@@ -316,6 +328,12 @@ func (sm *SystemManager) RemoveSystem(systemID string) error {
 	system.closeSSHConnection()
 	system.closeWebSocketConnection()
 	sm.systems.Remove(systemID)
+	if sm.peers != nil {
+		sm.peers.removeSystem(systemID)
+	}
+	if sm.mesh != nil {
+		sm.mesh.removeSystem(systemID)
+	}
 	return nil
 }
 

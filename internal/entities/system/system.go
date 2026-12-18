@@ -219,6 +219,32 @@ type Info struct {
 	Proxmox []uint16 `json:"pve,omitempty" cbor:"28,keyasint,omitempty"`
 	// ProxmoxConfigured is set even if the last poll failed, so the UI can keep showing Proxmox data.
 	ProxmoxConfigured bool `json:"pvc,omitzero" cbor:"29,keyasint,omitempty"`
+
+	// Custom fork fields use high CBOR keys (90+) to avoid colliding with future upstream fields.
+	// HostIPs and RawPeers are strictly transit-only (json:"-"): the hub uses them in memory to
+	// match monitored systems and clears them before persistence so external IPs never leak.
+	HostIPs   []string   `json:"-" cbor:"90,keyasint,omitempty"`
+	RawPeers  []RawPeer  `json:"-" cbor:"91,keyasint,omitempty"`
+	PeerLinks []PeerLink `json:"pl,omitempty" cbor:"92,keyasint,omitempty"`
+}
+
+// RawPeer is a passively observed TCP peer reported from agent to hub over CBOR only.
+// No ports, process names, or local addresses are collected.
+type RawPeer struct {
+	IP       string `json:"-" cbor:"0,keyasint"`
+	RttUs    uint32 `json:"-" cbor:"1,keyasint,omitzero"`
+	Outbound bool   `json:"-" cbor:"2,keyasint,omitzero"`
+	Bps      uint64 `json:"-" cbor:"3,keyasint,omitzero"`
+	HasBps   bool   `json:"-" cbor:"4,keyasint,omitzero"`
+}
+
+// PeerLink is a hub-sanitized, whitelisted link referencing only monitored system IDs.
+type PeerLink struct {
+	SystemID string `json:"id" cbor:"0,keyasint"`
+	RttUs    uint32 `json:"r,omitzero" cbor:"1,keyasint,omitzero"`
+	Outbound bool   `json:"o,omitzero" cbor:"2,keyasint,omitzero"`
+	Bps      uint64 `json:"b,omitzero" cbor:"3,keyasint,omitzero"`
+	HasBps   bool   `json:"bm,omitzero" cbor:"4,keyasint,omitzero"`
 }
 
 // Data that does not change during process lifetime and is not needed in All Systems table
