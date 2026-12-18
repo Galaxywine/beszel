@@ -1,0 +1,123 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish binaries as a GitHub Release"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Release tag name (e.g. v0.21.2-custom.1; defaults to build-<short_sha> if blank)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, Test, and Cross-Compile
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Build frontend
+        run: |
+          bun install --no-save --cwd ./internal/site
+          bun run --cwd ./internal/site build
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Prepare Windows embedded assets
+        run: |
+          dotnet build -c Release ./agent/lhm/beszel_lhm.csproj
+          go generate -run fetchsmartctl ./agent
+
+      - name: Cross-compile binaries
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist-bin
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist-bin/beszel-hub-linux-amd64 ./internal/cmd/hub
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist-bin/beszel-agent-linux-amd64 ./internal/cmd/agent
+          GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist-bin/beszel-agent-linux-arm64 ./internal/cmd/agent
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist-bin/beszel-agent-windows-amd64.exe ./internal/cmd/agent
+
+      - name: Generate SHA256 checksums
+        run: |
+          rm -f dist-bin/SHA256SUMS.txt
+          (cd dist-bin && sha256sum * > SHA256SUMS.txt)
+          cat dist-bin/SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: beszel-binaries
+          path: dist-bin/*
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: beszel-binaries
+          path: dist-bin
+
+      - name: Resolve release tag
+        id: release_meta
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${INPUT_RELEASE_TAG}" ]]; then
+            TAG="${INPUT_RELEASE_TAG}"
+          else
+            TAG="build-${GITHUB_SHA::7}"
+          fi
+          echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_meta.outputs.tag_name }}
+          files: dist-bin/*
+          generate_release_notes: true
