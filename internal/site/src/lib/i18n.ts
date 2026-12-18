@@ -68,6 +68,7 @@ const worldMapZhHantFallback: Messages = {
 	"uV+IFP": ["大陸節點"],
 	wJijgU: ["城市/地區"],
 	xY9s5E: ["逾時"],
+	uMrJrX: ["僅管理員"],
 	yTMERE: ["安全策略攔截"],
 }
 
@@ -139,6 +140,7 @@ const worldMapFallback: Record<string, Messages> = {
 		"uV+IFP": ["CN Edge"],
 		wJijgU: ["Location"],
 		xY9s5E: ["Timeout"],
+		uMrJrX: ["Admin only"],
 		yTMERE: ["Policy Blocked"],
 	},
 	"zh-CN": {
@@ -200,6 +202,7 @@ const worldMapFallback: Record<string, Messages> = {
 		"uV+IFP": ["大陆节点"],
 		wJijgU: ["城市/地区"],
 		xY9s5E: ["超时"],
+		uMrJrX: ["仅管理员"],
 		yTMERE: ["安全策略拦截"],
 	},
 	zh: worldMapZhHantFallback,
@@ -211,7 +214,7 @@ function activateLocale(locale: string, messages: Messages = enMessages) {
 	const merged =
 		locale === "en"
 			? { ...worldMapFallback.en, ...messages }
-			: { ...worldMapFallback.en, ...enMessages, ...(worldMapFallback[locale] ?? {}), ...messages }
+			: { ...worldMapFallback.en, ...enMessages, ...messages, ...(worldMapFallback[locale] ?? {}) }
 	i18n.load(locale, merged)
 	i18n.activate(locale)
 	document.documentElement.lang = locale
