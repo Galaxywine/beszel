@@ -16,10 +16,10 @@ import (
 )
 
 var (
-	modIphlpapi         = windows.NewLazySystemDLL("iphlpapi.dll")
-	procIcmpCreateFile  = modIphlpapi.NewProc("IcmpCreateFile")
-	procIcmpSendEcho    = modIphlpapi.NewProc("IcmpSendEcho")
-	procIcmpCloseHandle = modIphlpapi.NewProc("IcmpCloseHandle")
+	probeModIphlpapi    = windows.NewLazySystemDLL("iphlpapi.dll")
+	procIcmpCreateFile  = probeModIphlpapi.NewProc("IcmpCreateFile")
+	procIcmpSendEcho    = probeModIphlpapi.NewProc("IcmpSendEcho")
+	procIcmpCloseHandle = probeModIphlpapi.NewProc("IcmpCloseHandle")
 )
 
 const (
